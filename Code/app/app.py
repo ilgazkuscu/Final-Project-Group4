@@ -66,7 +66,8 @@ class DownloadedAlejandroModel(AlejandroModel):
         if self._run is None and not (self.folder / self.entry["file"]).exists():
             from huggingface_hub import snapshot_download
             self.folder = Path(snapshot_download(
-                HF_REPO, allow_patterns=["models.json", "dnabert2_hf/*", f"{self.name}.*"]))
+                HF_REPO, allow_patterns=["alejandro/models.json", "alejandro/dnabert2_hf/*",
+                                         f"alejandro/{self.name}.*"])) / "alejandro"
         return super().logits(sequences)
 
 # BiLSTM checkpoints (one per tokenizer), in dropdown order
@@ -539,115 +540,77 @@ with tab2:
 
 # ── Tab 3: About ──────────────────────────────────────────────────────────
 with tab3:
-    st.header("About These Models")
-
+    st.header("About this app")
+    st.markdown("#### Tokenizers and Models for Human Promoter Detection")
+    st.caption("Group 4 · DATS 6312 · The George Washington University · "
+               "Alejandro Gomez, Dan Kerchner and Ilgaz Kuscu")
     st.markdown("""
-    ## Project Overview
-    This project compares multiple machine learning approaches for human promoter detection.
-    We test different tokenization strategies and model architectures to identify which
-    combination best captures promoter signals.
+Promoters are short DNA regions just before a gene. They mark where the cell starts reading the gene.
+This app classifies a 300-letter DNA sequence as **promoter** or **non-promoter**, compares models built
+with different tokenizers and architectures, and shows which positions drive each prediction.
+All models were trained on the `prom_300_all` dataset from the GUE benchmark (DNABERT-2 paper),
+after our team checked and cleaned it.
+""")
 
-    ### Available Models
-    """)
+    # Dan's logistic regression: describe the k-mer sizes it really uses
+    dan_lr = [registry.get(n) for n in registry.list_models()
+              if isinstance(registry.get(n), LogisticRegressionModel)]
+    if dan_lr and dan_lr[0].is_combined:
+        ks = dan_lr[0].k_values
+        dan_lr_text = f"Dan: k = {min(ks)} to {max(ks)} combined"
+    elif dan_lr:
+        dan_lr_text = f"Dan: k = {dan_lr[0].k_values[0]}"
+    else:
+        dan_lr_text = "Dan"
 
-    # Logistic Regression
-    st.subheader("1. Logistic Regression (k-mer TF-IDF)")
+    st.subheader("Model families")
+    st.markdown(f"""
+| Family | How it works | Versions in this app |
+|---|---|---|
+| **Logistic regression** | Splits the sequence into overlapping k-mers, weights them with TF-IDF and fits a logistic regression. Fast, small and fully interpretable: our baseline. | {dan_lr_text} · Alejandro: k = 6 |
+| **BiLSTM** | Learns an embedding for each token and reads the sequence in both directions with an LSTM. | Dan: single letters, 6-mers, BPE 512 and BPE 4,096 · Alejandro: single letters |
+| **DNABERT-2, frozen** | Uses the pretrained DNABERT-2 transformer (117M parameters) as a fixed feature extractor: averages its token vectors into 768 numbers per sequence and fits a logistic regression on top. | Dan · Alejandro |
+| **DNABERT-2, fine-tuned** | Trains all DNABERT-2 weights on the promoter task, with a small classification head. The most accurate family, but larger and slower. | Dan: standard classification head · Alejandro: mean pooling with one output |
+""")
+
+    st.subheader("How predictions are explained")
     st.markdown("""
-    **Status:** ✅ Implemented and trained
+| Method | Used for | Idea |
+|---|---|---|
+| **k-mer contributions** | Logistic regression | The exact share of each k-mer in the score: its weight times its value. |
+| **In-silico mutagenesis** | BiLSTM models and Alejandro's models | Changes each letter into the other three and measures how much the promoter score changes. |
+| **Token occlusion** | Dan's frozen DNABERT-2 | Hides one token at a time and measures how much the promoter score changes. |
+| **Integrated Gradients** | Dan's fine-tuned DNABERT-2 | Adds up the model's gradients along a path from a blank input to the real sequence. |
 
-    **How it works:**
-    - Extracts overlapping k-mers from DNA sequences for each k ∈ {3,4,5,6,7}
-    - Applies TF-IDF weighting to each k-mer (rare k-mers get higher weight)
-    - Combines the k-mer features from all five k values into one feature set
-    - Trains logistic regression on these features
-    - Provides interpretable feature importance via k-mer coefficients
+In every chart, positive values support **promoter** and negative values support **non-promoter**.
+""")
 
-    **Advantages:**
-    - Fast inference
-    - Fully interpretable (see which k-mers drive predictions)
-    - Small model size
-    - Baseline for comparison
-    """)
-
-    # BiLSTM
-    st.subheader("2. BiLSTM with Learned Embeddings")
-    st.markdown("""
-    **Status:** ✅ Implemented (all four tokenizer variants are loaded in this app)
-
-    **How it works:**
-    - Learns an embedding for each token from the training data
-    - Uses a bidirectional LSTM to capture sequence context
-    - Compares four tokenizers: single nucleotides, overlapping 6-mers, and BPE with 512 or 4,096 tokens
-    """)
-
-    # DNABERT-2 Frozen
-    st.subheader("3. DNABERT-2 (Frozen Embeddings)")
-    st.markdown("""
-    **Status:** ✅ Implemented and loaded
-
-    **How it works:**
-    - Uses the pre-trained DNABERT-2 model (117M parameters) as a fixed feature extractor
-    - Mean-pools the final hidden states into one 768-dimensional vector per sequence
-    - Trains a logistic regression head on those vectors; the DNABERT-2 weights are never updated
-
-    **Rationale:**
-    - Transfer learning from a model trained on genomic data
-    - Lower training cost (frozen embeddings)
-    - Tests whether pre-trained representations help
-    """)
-
-    # DNABERT-2 Fine-tuned
-    st.subheader("4. DNABERT-2 (Fine-tuned)")
-    st.markdown("""
-    **Status:** ✅ Implemented (Dan's and Alejandro's models)
-
-    **How it works:**
-    - Starts from the pre-trained DNABERT-2 model (117M parameters)
-    - Fine-tunes all parameters on the promoter task, with a small classification head on top
-
-    **Trade-off:**
-    - Best performance, but higher training cost and slower predictions
-    """)
-
-    # Interpretability
-    st.subheader("5. Interpretability Analysis")
-    st.markdown("""
-    **Status:** ✅ Implemented for every model: k-mer contributions (logistic regression),
-    in-silico mutagenesis (BiLSTM and Alejandro's models), token occlusion (Dan's frozen DNABERT-2)
-    and Integrated Gradients (Dan's fine-tuned DNABERT-2)
-
-    **How it works (BiLSTM):**
-    - Mutates each base in turn to each of the other three bases
-    - Records how much the promoter logit changes for each mutation
-    - Shows the average effect per position, so each base's contribution to the prediction is visible
-    """)
-
-    # Metrics
-    if test_results:
-        st.subheader("Logistic Regression Performance (Test Set)")
-        st.markdown(f"""
-        **Best Configuration:** {test_results['best_config']}
-
-        - **MCC (Matthew's Correlation Coefficient):** {test_results['test_metrics']['mcc']:.4f}
-        - **Accuracy:** {test_results['test_metrics']['accuracy']:.4f}
-        - **F1 Score:** {test_results['test_metrics']['f1']:.4f}
-        - **ROC-AUC:** {test_results['test_metrics']['roc_auc']:.4f}
-
-        **Confusion Matrix (Test Set):**
-        |  | Predicted Negative | Predicted Positive |
-        |---|---|---|
-        | **Actually Negative** | {test_results['confusion_matrix'][0][0]} | {test_results['confusion_matrix'][0][1]} |
-        | **Actually Positive** | {test_results['confusion_matrix'][1][0]} | {test_results['confusion_matrix'][1][1]} |
-        """)
-
-    # Alejandro's models (his dev and test MCC, from his own runs)
-    alejandro = [registry.get(n) for n in registry.list_models()
-                 if isinstance(registry.get(n), AlejandroModel)]
-    if alejandro:
-        st.subheader("Alejandro's models (best of each type, chosen on dev)")
-        st.dataframe(pd.DataFrame([{
-            "Model": m.entry["label"].replace("Alejandro · ", ""),
-            "Settings": m.details,
-            "Dev MCC": m.dev_mcc,
-            "Test MCC": m.test_mcc,
-        } for m in alejandro]), use_container_width=True, hide_index=True)
+    # One results table for the whole team, grouped by model family
+    st.subheader("Test results")
+    families = ["Logistic regression", "BiLSTM", "DNABERT-2, frozen", "DNABERT-2, fine-tuned"]
+    alejandro_family = {"logreg": 0, "bilstm": 1, "dnabert2_frozen": 2, "dnabert2_finetuned": 3}
+    rows = []
+    for position, name in enumerate(registry.list_models()):
+        model, family, mcc, results = registry.get(name), None, None, None
+        if isinstance(model, AlejandroModel):
+            family, mcc = alejandro_family.get(model.entry["kind"]), model.test_mcc
+        elif isinstance(model, LogisticRegressionModel):
+            family, results = 0, test_results
+        elif isinstance(model, BiLSTMModel):
+            family, results = 1, load_results(f"bilstm_{model.tokenizer.kind}_test_results.json")
+        elif isinstance(model, DNABERT2FrozenModel):
+            family, results = 2, dnabert_test_results
+        elif isinstance(model, DNABERT2FineTunedModel):
+            family, results = 3, dnabert_finetuned_test_results
+        if mcc is None and results:
+            mcc = results.get("test_metrics", {}).get("mcc")
+        if family is None or mcc is None:
+            continue  # models without saved test results are not listed
+        rows.append({"order": (family, position), "Family": families[family], "Model": name,
+                     "Test MCC": f"{mcc:.3f}"})
+    if rows:
+        rows.sort(key=lambda row: row["order"])
+        st.dataframe(pd.DataFrame(rows).drop(columns="order"), use_container_width=True, hide_index=True)
+    st.caption("Each team member trained and tuned their own models on the cleaned training data. "
+               "MCC (Matthews correlation coefficient) is our main metric: it goes from −1 to 1, and 0 "
+               "means random guessing. Select a model in the sidebar to see more of its metrics.")
