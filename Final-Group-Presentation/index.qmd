@@ -11,7 +11,7 @@ date: today
 </style>
 ```
 
-## {.custom-title background-color="#033c5a"}
+# Title {.custom-title background-color="#033c5a"}
 
 ::: {.ct-series}
 DATS 6312 · NLP Final Project
