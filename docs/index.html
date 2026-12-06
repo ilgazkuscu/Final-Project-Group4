@@ -393,16 +393,14 @@
 <h2>Evaluation</h2>
 <div class="content-grid">
 <div class="content-text">
+<p><em>Matthews Correlation Coefficient</em> (MCC) metric</p>
+<p><span class="math inline">\(\text{MCC} = \frac{(\text{TP} \times \text{TN}) - (\text{FP} \times \text{FN})}{\sqrt{(\text{TP} + \text{FP})(\text{TP} + \text{FN})(\text{TN} + \text{FP})(\text{TN} + \text{FN})}}\)</span></p>
 <ul>
-<li>MCC — what is it?</li>
-<li>Why MCC?</li>
-<li>TODO: other metrics reported</li>
+<li>Incorporates all 4 confusion matrix categories</li>
+<li>Equal penalty for FP and FN</li>
+<li>Handles extreme class imbalance (most of the genome is non-promoter)</li>
+<li>Standard for benchmarking across genomic prediction tasks</li>
 </ul>
-</div>
-<div class="content-figure">
-<div class="figure-placeholder">
-<p>Figure: MCC formula / confusion matrix</p>
-</div>
 </div>
 </div>
 </section>

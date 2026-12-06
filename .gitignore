@@ -6,3 +6,6 @@ Code/Alejandro/clean_run_quick/
 __pycache__/
 Code/Dan/alejandro_model_files/
 ENV/
+
+/.quarto/
+**/*.quarto_ipynb
