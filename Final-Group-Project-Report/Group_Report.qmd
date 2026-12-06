@@ -55,10 +55,12 @@ Promoters are centered at the TSS (transcription start site, position 250), givi
 **Composition:** Promoters are GC-rich (61.2% GC vs. 54.4% in non-promoters). The GC-by-position profile shows increasing divergence toward the TSS, with the strongest compositional signal in blocks 14–19 (positions ~220–285). Position 250 (the TSS) has strong Inr (Initiator) motif signals.
 
 **Non-promoter construction:** This is the most important finding for interpreting model performance:
+
 - **90% (26,548 sequences):** Synthetic hybrids created by keeping exactly 8 of 20 blocks (15 letters each) from a real promoter and replacing the other 12 with random letters (25% each of A, C, G, T). Block 20 (positions 286–300) is always retained.
 - **10% (3,050 sequences):** Genomic fragments without a known promoter parent (lower CpG depletion, lower entropy than real DNA).
 
 **Data leakage:**
+
 - 114 duplicate sequences within the training set
 - 39 training sequences appear in validation, 19 in test (labels agree)
 - ~2,091 of 2,625 test non-promoter hybrids were constructed from promoters in the training set
@@ -211,6 +213,7 @@ where $x_i$ is the count or TF-IDF weight of k-mer $i$, and $p$ is the probabili
 **Architecture:** Identical to DNABERT-2 frozen, but all parameters are trainable.
 
 **Training:**
+
 - Optimizer: Adam
 - Learning rate: Fine-tuned on validation set, range [2e-5, 8e-5]
 - Batch size: 32
@@ -418,13 +421,14 @@ Several factors likely contributed to exceeding the published baseline:
 
 ### Combined K-mers Logistic Regression: A Novel Multi-Scale Approach
 
-The combined k-mers approach is the **primary technical innovation** of the logistic regression component. It concatenates TF-IDF vectors from all k ∈ {3, 4, 5, 6, 7}, creating a feature space of 21,824 dimensions. The same logistic regression classifier learns weights across all scales simultaneously using L1 regularization, effectively performing automatic scale selection.
+The combined k-mers approach is the **primary technical innovation** of the logistic regression component. It concatenates TF-IDF vectors from all $k \in \{3, 4, 5, 6, 7\}$), creating a feature space of 21,824 dimensions. The same logistic regression classifier learns weights across all scales simultaneously using L1 regularization, effectively performing automatic scale selection.
 
 **Validation performance:** MCC 0.809, accuracy 88.9%. This **outperforms every individual k-value** (best single k was k=7, MCC 0.799).
 
 **Test performance:** MCC 0.773, accuracy 88.7%, ROC-AUC 0.955. Even on held-out data, the combined approach beats single k-mers, confirming that multi-scale features generalize.
 
 **Analysis:** The 1.0 percentage-point improvement in validation MCC (0.809 vs. 0.799 for k=7) demonstrates that:
+
 1. Different k-values capture complementary compositional information at distinct scales
 2. Learning a single set of coefficients across all scales allows the model to discover which scales matter most for promoter detection
 3. L1 regularization (used in the best config) performs feature selection, automatically downweighting uninformative scales while amplifying useful ones
