@@ -183,6 +183,11 @@ def load_finetuned(path, folder):
 LOADERS = {"logreg": load_logreg, "bilstm": load_bilstm,
            "dnabert2_frozen": load_frozen, "dnabert2_finetuned": load_finetuned}
 
+# Memory: each DNABERT-2 model needs about 0.5 GB, and free online servers have little memory.
+# So only ONE of my DNABERT-2 models is kept loaded; choosing another one unloads the previous one.
+BIG_KINDS = {"dnabert2_frozen", "dnabert2_finetuned"}
+_loaded_big = []
+
 
 # ---------------------------------------------------------------- one object per model
 class AlejandroModel:
@@ -204,7 +209,12 @@ class AlejandroModel:
 
     def logits(self, sequences):
         if self._run is None:
+            if self.entry["kind"] in BIG_KINDS:
+                for other in list(_loaded_big):
+                    other.unload()
             self._run = LOADERS[self.entry["kind"]](self.folder / self.entry["file"], self.folder)
+            if self.entry["kind"] in BIG_KINDS:
+                _loaded_big.append(self)
         return np.asarray(self._run(list(sequences)), dtype=float)
 
     def predict_proba(self, sequences):
@@ -212,6 +222,10 @@ class AlejandroModel:
 
     def unload(self):
         self._run = None
+        if self in _loaded_big:
+            _loaded_big.remove(self)
+        if self.entry["kind"] == "dnabert2_frozen":
+            pretrained_dnabert.cache_clear()  # also free the shared pretrained DNABERT-2
         gc.collect()
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
@@ -269,14 +283,17 @@ class AlejandroModel:
         return {"per_base": (per_base / np.maximum(count, 1)).tolist(), "covered": len(seq)}
 
 
-def load_alejandro_models(folder=FOLDER):
-    """Returns (list of models, list of problems). Nothing heavy is loaded here."""
+def load_alejandro_models(folder=FOLDER, only=None):
+    """Returns (list of models, list of problems). Nothing heavy is loaded here.
+    only: optional list of model names to use (the others are skipped, with no warning)."""
     folder = Path(folder)
     manifest = folder / "models.json"
     if not manifest.exists():
         return [], [f"Alejandro's models: {manifest} not found"]
     models, problems = [], []
     for name, entry in json.loads(manifest.read_text()).items():
+        if only is not None and name not in only:
+            continue
         needed = [entry["file"]]
         if entry["kind"] == "bilstm" and "bpe" in name:
             needed.append(f"{name.split('_')[1]}.json")  # bilstm_bpe512 -> bpe512.json

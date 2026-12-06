@@ -1,0 +1,13 @@
+# CPU-only PyTorch (much smaller to install; Streamlit Community Cloud has no GPU)
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
+# same versions as the computer that saved the models
+scikit-learn==1.9.1
+transformers==4.51.3
+tokenizers
+huggingface_hub
+einops
+joblib
+numpy
+pandas
+streamlit==1.64.0

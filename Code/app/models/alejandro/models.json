@@ -1,0 +1,382 @@
+{
+  "logreg_counts_k3_C0.01": {
+    "kind": "logreg",
+    "file": "logreg_counts_k3_C0.01.joblib",
+    "label": "Alejandro \u00b7 LogReg \u00b7 counts \u00b7 k=3 \u00b7 C=0.01",
+    "settings": "counts of overlapping 3-letter chunks + logistic regression, C = 0.01",
+    "data": "prom_300_all",
+    "dev_mcc": 0.7082,
+    "test_mcc": 0.6895,
+    "best_on_dev": false
+  },
+  "logreg_counts_k3_C0.1": {
+    "kind": "logreg",
+    "file": "logreg_counts_k3_C0.1.joblib",
+    "label": "Alejandro \u00b7 LogReg \u00b7 counts \u00b7 k=3 \u00b7 C=0.1",
+    "settings": "counts of overlapping 3-letter chunks + logistic regression, C = 0.1",
+    "data": "prom_300_all",
+    "dev_mcc": 0.7281,
+    "test_mcc": 0.7041,
+    "best_on_dev": false
+  },
+  "logreg_counts_k3_C1.0": {
+    "kind": "logreg",
+    "file": "logreg_counts_k3_C1.0.joblib",
+    "label": "Alejandro \u00b7 LogReg \u00b7 counts \u00b7 k=3 \u00b7 C=1.0",
+    "settings": "counts of overlapping 3-letter chunks + logistic regression, C = 1.0",
+    "data": "prom_300_all",
+    "dev_mcc": 0.7329,
+    "test_mcc": 0.7033,
+    "best_on_dev": false
+  },
+  "logreg_tfidf_k3_C0.01": {
+    "kind": "logreg",
+    "file": "logreg_tfidf_k3_C0.01.joblib",
+    "label": "Alejandro \u00b7 LogReg \u00b7 TF-IDF \u00b7 k=3 \u00b7 C=0.01",
+    "settings": "TF-IDF of overlapping 3-letter chunks + logistic regression, C = 0.01",
+    "data": "prom_300_all",
+    "dev_mcc": 0.7519,
+    "test_mcc": 0.7195,
+    "best_on_dev": false
+  },
+  "logreg_tfidf_k3_C0.1": {
+    "kind": "logreg",
+    "file": "logreg_tfidf_k3_C0.1.joblib",
+    "label": "Alejandro \u00b7 LogReg \u00b7 TF-IDF \u00b7 k=3 \u00b7 C=0.1",
+    "settings": "TF-IDF of overlapping 3-letter chunks + logistic regression, C = 0.1",
+    "data": "prom_300_all",
+    "dev_mcc": 0.7621,
+    "test_mcc": 0.7261,
+    "best_on_dev": false
+  },
+  "logreg_tfidf_k3_C1.0": {
+    "kind": "logreg",
+    "file": "logreg_tfidf_k3_C1.0.joblib",
+    "label": "Alejandro \u00b7 LogReg \u00b7 TF-IDF \u00b7 k=3 \u00b7 C=1.0",
+    "settings": "TF-IDF of overlapping 3-letter chunks + logistic regression, C = 1.0",
+    "data": "prom_300_all",
+    "dev_mcc": 0.7621,
+    "test_mcc": 0.7298,
+    "best_on_dev": false
+  },
+  "logreg_counts_k4_C0.01": {
+    "kind": "logreg",
+    "file": "logreg_counts_k4_C0.01.joblib",
+    "label": "Alejandro \u00b7 LogReg \u00b7 counts \u00b7 k=4 \u00b7 C=0.01",
+    "settings": "counts of overlapping 4-letter chunks + logistic regression, C = 0.01",
+    "data": "prom_300_all",
+    "dev_mcc": 0.7469,
+    "test_mcc": 0.7258,
+    "best_on_dev": false
+  },
+  "logreg_counts_k4_C0.1": {
+    "kind": "logreg",
+    "file": "logreg_counts_k4_C0.1.joblib",
+    "label": "Alejandro \u00b7 LogReg \u00b7 counts \u00b7 k=4 \u00b7 C=0.1",
+    "settings": "counts of overlapping 4-letter chunks + logistic regression, C = 0.1",
+    "data": "prom_300_all",
+    "dev_mcc": 0.7513,
+    "test_mcc": 0.7263,
+    "best_on_dev": false
+  },
+  "logreg_counts_k4_C1.0": {
+    "kind": "logreg",
+    "file": "logreg_counts_k4_C1.0.joblib",
+    "label": "Alejandro \u00b7 LogReg \u00b7 counts \u00b7 k=4 \u00b7 C=1.0",
+    "settings": "counts of overlapping 4-letter chunks + logistic regression, C = 1.0",
+    "data": "prom_300_all",
+    "dev_mcc": 0.7496,
+    "test_mcc": 0.7257,
+    "best_on_dev": false
+  },
+  "logreg_tfidf_k4_C0.01": {
+    "kind": "logreg",
+    "file": "logreg_tfidf_k4_C0.01.joblib",
+    "label": "Alejandro \u00b7 LogReg \u00b7 TF-IDF \u00b7 k=4 \u00b7 C=0.01",
+    "settings": "TF-IDF of overlapping 4-letter chunks + logistic regression, C = 0.01",
+    "data": "prom_300_all",
+    "dev_mcc": 0.7679,
+    "test_mcc": 0.7464,
+    "best_on_dev": false
+  },
+  "logreg_tfidf_k4_C0.1": {
+    "kind": "logreg",
+    "file": "logreg_tfidf_k4_C0.1.joblib",
+    "label": "Alejandro \u00b7 LogReg \u00b7 TF-IDF \u00b7 k=4 \u00b7 C=0.1",
+    "settings": "TF-IDF of overlapping 4-letter chunks + logistic regression, C = 0.1",
+    "data": "prom_300_all",
+    "dev_mcc": 0.772,
+    "test_mcc": 0.7447,
+    "best_on_dev": false
+  },
+  "logreg_tfidf_k4_C1.0": {
+    "kind": "logreg",
+    "file": "logreg_tfidf_k4_C1.0.joblib",
+    "label": "Alejandro \u00b7 LogReg \u00b7 TF-IDF \u00b7 k=4 \u00b7 C=1.0",
+    "settings": "TF-IDF of overlapping 4-letter chunks + logistic regression, C = 1.0",
+    "data": "prom_300_all",
+    "dev_mcc": 0.771,
+    "test_mcc": 0.7453,
+    "best_on_dev": false
+  },
+  "logreg_counts_k5_C0.01": {
+    "kind": "logreg",
+    "file": "logreg_counts_k5_C0.01.joblib",
+    "label": "Alejandro \u00b7 LogReg \u00b7 counts \u00b7 k=5 \u00b7 C=0.01",
+    "settings": "counts of overlapping 5-letter chunks + logistic regression, C = 0.01",
+    "data": "prom_300_all",
+    "dev_mcc": 0.7659,
+    "test_mcc": 0.7358,
+    "best_on_dev": false
+  },
+  "logreg_counts_k5_C0.1": {
+    "kind": "logreg",
+    "file": "logreg_counts_k5_C0.1.joblib",
+    "label": "Alejandro \u00b7 LogReg \u00b7 counts \u00b7 k=5 \u00b7 C=0.1",
+    "settings": "counts of overlapping 5-letter chunks + logistic regression, C = 0.1",
+    "data": "prom_300_all",
+    "dev_mcc": 0.77,
+    "test_mcc": 0.7345,
+    "best_on_dev": false
+  },
+  "logreg_counts_k5_C1.0": {
+    "kind": "logreg",
+    "file": "logreg_counts_k5_C1.0.joblib",
+    "label": "Alejandro \u00b7 LogReg \u00b7 counts \u00b7 k=5 \u00b7 C=1.0",
+    "settings": "counts of overlapping 5-letter chunks + logistic regression, C = 1.0",
+    "data": "prom_300_all",
+    "dev_mcc": 0.7724,
+    "test_mcc": 0.7331,
+    "best_on_dev": false
+  },
+  "logreg_tfidf_k5_C0.01": {
+    "kind": "logreg",
+    "file": "logreg_tfidf_k5_C0.01.joblib",
+    "label": "Alejandro \u00b7 LogReg \u00b7 TF-IDF \u00b7 k=5 \u00b7 C=0.01",
+    "settings": "TF-IDF of overlapping 5-letter chunks + logistic regression, C = 0.01",
+    "data": "prom_300_all",
+    "dev_mcc": 0.7764,
+    "test_mcc": 0.7464,
+    "best_on_dev": false
+  },
+  "logreg_tfidf_k5_C0.1": {
+    "kind": "logreg",
+    "file": "logreg_tfidf_k5_C0.1.joblib",
+    "label": "Alejandro \u00b7 LogReg \u00b7 TF-IDF \u00b7 k=5 \u00b7 C=0.1",
+    "settings": "TF-IDF of overlapping 5-letter chunks + logistic regression, C = 0.1",
+    "data": "prom_300_all",
+    "dev_mcc": 0.7785,
+    "test_mcc": 0.7497,
+    "best_on_dev": false
+  },
+  "logreg_tfidf_k5_C1.0": {
+    "kind": "logreg",
+    "file": "logreg_tfidf_k5_C1.0.joblib",
+    "label": "Alejandro \u00b7 LogReg \u00b7 TF-IDF \u00b7 k=5 \u00b7 C=1.0",
+    "settings": "TF-IDF of overlapping 5-letter chunks + logistic regression, C = 1.0",
+    "data": "prom_300_all",
+    "dev_mcc": 0.7785,
+    "test_mcc": 0.7545,
+    "best_on_dev": false
+  },
+  "logreg_counts_k6_C0.01": {
+    "kind": "logreg",
+    "file": "logreg_counts_k6_C0.01.joblib",
+    "label": "Alejandro \u00b7 LogReg \u00b7 counts \u00b7 k=6 \u00b7 C=0.01",
+    "settings": "counts of overlapping 6-letter chunks + logistic regression, C = 0.01",
+    "data": "prom_300_all",
+    "dev_mcc": 0.7788,
+    "test_mcc": 0.7474,
+    "best_on_dev": false
+  },
+  "logreg_counts_k6_C0.1": {
+    "kind": "logreg",
+    "file": "logreg_counts_k6_C0.1.joblib",
+    "label": "Alejandro \u00b7 LogReg \u00b7 counts \u00b7 k=6 \u00b7 C=0.1",
+    "settings": "counts of overlapping 6-letter chunks + logistic regression, C = 0.1",
+    "data": "prom_300_all",
+    "dev_mcc": 0.7862,
+    "test_mcc": 0.7488,
+    "best_on_dev": false
+  },
+  "logreg_counts_k6_C1.0": {
+    "kind": "logreg",
+    "file": "logreg_counts_k6_C1.0.joblib",
+    "label": "Alejandro \u00b7 LogReg \u00b7 counts \u00b7 k=6 \u00b7 C=1.0",
+    "settings": "counts of overlapping 6-letter chunks + logistic regression, C = 1.0",
+    "data": "prom_300_all",
+    "dev_mcc": 0.7677,
+    "test_mcc": 0.7328,
+    "best_on_dev": false
+  },
+  "logreg_tfidf_k6_C0.01": {
+    "kind": "logreg",
+    "file": "logreg_tfidf_k6_C0.01.joblib",
+    "label": "Alejandro \u00b7 LogReg \u00b7 TF-IDF \u00b7 k=6 \u00b7 C=0.01",
+    "settings": "TF-IDF of overlapping 6-letter chunks + logistic regression, C = 0.01",
+    "data": "prom_300_all",
+    "dev_mcc": 0.7866,
+    "test_mcc": 0.7596,
+    "best_on_dev": true
+  },
+  "logreg_tfidf_k6_C0.1": {
+    "kind": "logreg",
+    "file": "logreg_tfidf_k6_C0.1.joblib",
+    "label": "Alejandro \u00b7 LogReg \u00b7 TF-IDF \u00b7 k=6 \u00b7 C=0.1",
+    "settings": "TF-IDF of overlapping 6-letter chunks + logistic regression, C = 0.1",
+    "data": "prom_300_all",
+    "dev_mcc": 0.784,
+    "test_mcc": 0.7501,
+    "best_on_dev": false
+  },
+  "logreg_tfidf_k6_C1.0": {
+    "kind": "logreg",
+    "file": "logreg_tfidf_k6_C1.0.joblib",
+    "label": "Alejandro \u00b7 LogReg \u00b7 TF-IDF \u00b7 k=6 \u00b7 C=1.0",
+    "settings": "TF-IDF of overlapping 6-letter chunks + logistic regression, C = 1.0",
+    "data": "prom_300_all",
+    "dev_mcc": 0.7755,
+    "test_mcc": 0.7386,
+    "best_on_dev": false
+  },
+  "bilstm_char": {
+    "kind": "bilstm",
+    "file": "bilstm_char.pt",
+    "label": "Alejandro \u00b7 BiLSTM \u00b7 char",
+    "settings": "BiLSTM, tokens = single letters; embedding 64, hidden 128, learning rate 1e-3",
+    "data": "prom_300_all",
+    "dev_mcc": 0.8515,
+    "test_mcc": 0.8233,
+    "best_on_dev": false
+  },
+  "bilstm_kmer": {
+    "kind": "bilstm",
+    "file": "bilstm_kmer.pt",
+    "label": "Alejandro \u00b7 BiLSTM \u00b7 kmer",
+    "settings": "BiLSTM, tokens = overlapping 6-letter chunks; embedding 64, hidden 128, learning rate 1e-3",
+    "data": "prom_300_all",
+    "dev_mcc": 0.7631,
+    "test_mcc": 0.7365,
+    "best_on_dev": false
+  },
+  "bilstm_bpe512": {
+    "kind": "bilstm",
+    "file": "bilstm_bpe512.pt",
+    "label": "Alejandro \u00b7 BiLSTM \u00b7 bpe512",
+    "settings": "BiLSTM, tokens = BPE, 512 tokens; embedding 64, hidden 128, learning rate 1e-3",
+    "data": "prom_300_all",
+    "dev_mcc": 0.7904,
+    "test_mcc": 0.7633,
+    "best_on_dev": false
+  },
+  "bilstm_bpe4096": {
+    "kind": "bilstm",
+    "file": "bilstm_bpe4096.pt",
+    "label": "Alejandro \u00b7 BiLSTM \u00b7 bpe4096",
+    "settings": "BiLSTM, tokens = BPE, 4,096 tokens; embedding 64, hidden 128, learning rate 1e-3",
+    "data": "prom_300_all",
+    "dev_mcc": 0.7363,
+    "test_mcc": 0.7135,
+    "best_on_dev": false
+  },
+  "bilstm_char_h256": {
+    "kind": "bilstm",
+    "file": "bilstm_char_h256.pt",
+    "label": "Alejandro \u00b7 BiLSTM \u00b7 char \u00b7 hidden 256",
+    "settings": "BiLSTM, tokens = single letters; embedding 64, hidden 256, learning rate 1e-3",
+    "data": "prom_300_all",
+    "dev_mcc": 0.8482,
+    "test_mcc": 0.8247,
+    "best_on_dev": false
+  },
+  "bilstm_char_lr2e-3": {
+    "kind": "bilstm",
+    "file": "bilstm_char_lr2e-3.pt",
+    "label": "Alejandro \u00b7 BiLSTM \u00b7 char \u00b7 lr 2e-3",
+    "settings": "BiLSTM, tokens = single letters; embedding 64, hidden 128, learning rate 2e-3",
+    "data": "prom_300_all",
+    "dev_mcc": 0.8374,
+    "test_mcc": 0.8157,
+    "best_on_dev": false
+  },
+  "bilstm_char_lr5e-4": {
+    "kind": "bilstm",
+    "file": "bilstm_char_lr5e-4.pt",
+    "label": "Alejandro \u00b7 BiLSTM \u00b7 char \u00b7 lr 5e-4",
+    "settings": "BiLSTM, tokens = single letters; embedding 64, hidden 128, learning rate 5e-4",
+    "data": "prom_300_all",
+    "dev_mcc": 0.8547,
+    "test_mcc": 0.8327,
+    "best_on_dev": true
+  },
+  "dnabert2_frozen_logreg_C0.01": {
+    "kind": "dnabert2_frozen",
+    "file": "dnabert2_frozen_logreg_C0.01.joblib",
+    "label": "Alejandro \u00b7 DNABERT-2 frozen \u00b7 C=0.01",
+    "settings": "Pretrained DNABERT-2 (not changed) -> 768 numbers -> logistic regression, C = 0.01",
+    "data": "prom_300_all",
+    "dev_mcc": 0.804,
+    "test_mcc": 0.7867,
+    "best_on_dev": true
+  },
+  "dnabert2_frozen_logreg_C0.1": {
+    "kind": "dnabert2_frozen",
+    "file": "dnabert2_frozen_logreg_C0.1.joblib",
+    "label": "Alejandro \u00b7 DNABERT-2 frozen \u00b7 C=0.1",
+    "settings": "Pretrained DNABERT-2 (not changed) -> 768 numbers -> logistic regression, C = 0.1",
+    "data": "prom_300_all",
+    "dev_mcc": 0.8,
+    "test_mcc": 0.7853,
+    "best_on_dev": false
+  },
+  "dnabert2_frozen_logreg_C1.0": {
+    "kind": "dnabert2_frozen",
+    "file": "dnabert2_frozen_logreg_C1.0.joblib",
+    "label": "Alejandro \u00b7 DNABERT-2 frozen \u00b7 C=1.0",
+    "settings": "Pretrained DNABERT-2 (not changed) -> 768 numbers -> logistic regression, C = 1.0",
+    "data": "prom_300_all",
+    "dev_mcc": 0.8,
+    "test_mcc": 0.7874,
+    "best_on_dev": false
+  },
+  "dnabert2_finetuned_lr2e-5": {
+    "kind": "dnabert2_finetuned",
+    "file": "dnabert2_finetuned_lr2e-5.pt",
+    "label": "Alejandro \u00b7 DNABERT-2 fine-tuned \u00b7 lr 2e-5",
+    "settings": "All DNABERT-2 weights fine-tuned, learning rate 2e-5",
+    "data": "prom_300_all",
+    "dev_mcc": 0.89,
+    "test_mcc": 0.8797,
+    "best_on_dev": false
+  },
+  "dnabert2_finetuned_lr3e-5": {
+    "kind": "dnabert2_finetuned",
+    "file": "dnabert2_finetuned_lr3e-5.pt",
+    "label": "Alejandro \u00b7 DNABERT-2 fine-tuned \u00b7 lr 3e-5",
+    "settings": "All DNABERT-2 weights fine-tuned, learning rate 3e-5",
+    "data": "prom_300_all",
+    "dev_mcc": 0.895,
+    "test_mcc": 0.8796,
+    "best_on_dev": true
+  },
+  "dnabert2_finetuned_lr5e-5": {
+    "kind": "dnabert2_finetuned",
+    "file": "dnabert2_finetuned_lr5e-5.pt",
+    "label": "Alejandro \u00b7 DNABERT-2 fine-tuned \u00b7 lr 5e-5",
+    "settings": "All DNABERT-2 weights fine-tuned, learning rate 5e-5",
+    "data": "prom_300_all",
+    "dev_mcc": 0.8878,
+    "test_mcc": 0.881,
+    "best_on_dev": false
+  },
+  "dnabert2_finetuned_lr8e-5": {
+    "kind": "dnabert2_finetuned",
+    "file": "dnabert2_finetuned_lr8e-5.pt",
+    "label": "Alejandro \u00b7 DNABERT-2 fine-tuned \u00b7 lr 8e-5",
+    "settings": "All DNABERT-2 weights fine-tuned, learning rate 8e-5",
+    "data": "prom_300_all",
+    "dev_mcc": 0.8776,
+    "test_mcc": 0.8732,
+    "best_on_dev": false
+  }
+}

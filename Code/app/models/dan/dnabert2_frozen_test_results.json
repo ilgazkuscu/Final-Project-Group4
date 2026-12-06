@@ -1,0 +1,28 @@
+{
+  "model": "DNABERT-2 (Frozen Embeddings)",
+  "hyperparameters": {
+    "pretrained_model": "zhihan1996/DNABERT-2-117M",
+    "pooling": "mean",
+    "lr_c": 0.01,
+    "embedding_dim": 768,
+    "head_params": 769
+  },
+  "dev_mcc": 0.8040464345875872,
+  "embedding_seconds_this_run": 407.5291676521301,
+  "test_metrics": {
+    "mcc": 0.7867075783497409,
+    "accuracy": 0.8933536792132927,
+    "f1": 0.8941255680861808,
+    "roc_auc": 0.9538833575483202,
+    "confusion_matrix": [
+      [
+        2613,
+        322
+      ],
+      [
+        307,
+        2656
+      ]
+    ]
+  }
+}
