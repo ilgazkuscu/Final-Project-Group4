@@ -1,15 +1,10 @@
 ---
 pagetitle: "Tokenizers and Models for Human Promoter Detection"
 date: today
+format:
+  revealjs:
+    css: custom.css
 ---
-
-```{=html}
-<style>
-.tiny-bullets {
-  font-size: 0.75em;
-}
-</style>
-```
 
 # Title {.custom-title background-color="#033c5a"}
 
