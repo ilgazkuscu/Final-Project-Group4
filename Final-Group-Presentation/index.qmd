@@ -295,15 +295,17 @@ Figure: model architecture diagram
 
 :::: {.content-grid}
 ::: {.content-text}
-- MCC — what is it?
-- Why MCC?
-- TODO: other metrics reported
+_Matthews Correlation Coefficient_ (MCC) metric
+
+$\text{MCC} = \frac{(\text{TP} \times \text{TN}) - (\text{FP} \times \text{FN})}{\sqrt{(\text{TP} + \text{FP})(\text{TP} + \text{FN})(\text{TN} + \text{FP})(\text{TN} + \text{FN})}}$
+
+* Incorporates all 4 confusion matrix categories
+* Equal penalty for FP and FN
+* Handles extreme class imbalance (most of the genome is non-promoter)
+* Standard for benchmarking across genomic prediction tasks
+
 :::
-::: {.content-figure}
-::: {.figure-placeholder}
-Figure: MCC formula / confusion matrix
-:::
-:::
+
 ::::
 
 ## Results

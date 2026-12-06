@@ -179,6 +179,41 @@ def build_hyperparameter_suffix(args) -> str:
     return "_" + "_".join(parts)
 
 
+def format_lr(lr: float) -> str:
+    """Format learning rate for display (e.g., 2e-5 -> 2e-5)."""
+    if lr >= 0.0001:
+        return f"{lr:.0e}".replace('e-0', 'e-')
+    return f"{lr:.0e}".replace('e-0', 'e-')
+
+
+def update_model_registry(ckpt_path: Path, suffix: str, test_results: dict):
+    """Append this model to the registry (or update if it already exists)."""
+    registry_path = Path("../app/models/dan/dnabert2_finetuned_models.json")
+    registry = {}
+    if registry_path.exists():
+        registry = json.loads(registry_path.read_text())
+
+    hp = test_results["hyperparameters"]
+    model_id = f"dnabert2_finetuned{suffix}"
+
+    registry[model_id] = {
+        "file": ckpt_path.name,
+        "label": (f"Dan: DNABERT-2 (Fine-tuned) · "
+                  f"epochs={hp['epochs']} · "
+                  f"lr={format_lr(hp['learning_rate'])} · "
+                  f"wd={hp['weight_decay']}"),
+        "settings": (f"epochs={hp['epochs']}, batch_size={hp['batch_size']}, "
+                     f"lr={format_lr(hp['learning_rate'])}, weight_decay={hp['weight_decay']}, "
+                     f"lr_scheduler_decay={hp['llrd_factor']}, "
+                     f"label_smoothing={hp['label_smoothing']}, "
+                     f"augmentation={'on' if hp['rev_comp_augmentation'] else 'off'}"),
+        "results_file": ckpt_path.with_suffix('.json').name.replace('state_dict', 'test_results'),
+    }
+
+    registry_path.write_text(json.dumps(registry, indent=2))
+    logger.info(f"Updated registry: {registry_path}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--epochs", type=int, default=10)
@@ -314,6 +349,8 @@ def main():
     (RESULTS_DIR / f"dnabert2_finetuned_test_results{suffix}.json").write_text(json.dumps(out, indent=2))
     (RESULTS_DIR / f"dnabert2_finetuned_training_log{suffix}.json").write_text(json.dumps(history, indent=2))
     logger.info(f"Saved checkpoint and results to {RESULTS_DIR}/")
+
+    update_model_registry(ckpt_path, suffix, out)
 
 
 if __name__ == "__main__":

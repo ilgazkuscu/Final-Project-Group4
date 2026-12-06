@@ -2,7 +2,13 @@
   "dnabert2_finetuned_e10_b16_lr2e-05_wd0.05_llrd0.95_ls0.05_aug0": {
     "file": "dnabert2_finetuned_state_dict_e10_b16_lr2e-05_wd0.05_llrd0.95_ls0.05_aug0.pt",
     "label": "Dan: DNABERT-2 (Fine-tuned) · epochs=10 · lr=2e-5 · wd=0.05",
-    "settings": "epochs=10, batch_size=16, lr=2e-5, weight_decay=0.05, lr_scheduler_decay=0.95, label_smoothing=0.05, augmentation=on",
+    "settings": "epochs=10, batch_size=16, lr=2e-5, weight_decay=0.05, lr_scheduler_decay=0.95, label_smoothing=0.05, augmentation=off",
     "results_file": "dnabert2_finetuned_test_results_e10_b16_lr2e-05_wd0.05_llrd0.95_ls0.05_aug0.json"
+  },
+  "dnabert2_finetuned_e10_b16_lr2e-05_wd0.10_llrd0.95_ls0.05_aug0": {
+    "file": "dnabert2_finetuned_state_dict_e10_b16_lr2e-05_wd0.10_llrd0.95_ls0.05_aug0.pt",
+    "label": "Dan: DNABERT-2 (Fine-tuned) · epochs=10 · lr=2e-5 · wd=0.10",
+    "settings": "epochs=10, batch_size=16, lr=2e-5, weight_decay=0.10, lr_scheduler_decay=0.95, label_smoothing=0.05, augmentation=off",
+    "results_file": "dnabert2_finetuned_test_results_e10_b16_lr2e-05_wd0.10_llrd0.95_ls0.05_aug0.json"
   }
 }
