@@ -3,6 +3,14 @@ pagetitle: "Tokenizers and Models for Human Promoter Detection"
 date: today
 ---
 
+```{=html}
+<style>
+.tiny-bullets {
+  font-size: 0.75em;
+}
+</style>
+```
+
 ## {.custom-title background-color="#033c5a"}
 
 ::: {.ct-series}
@@ -116,30 +124,35 @@ Figure: data cleaning pipeline
 
 ## Methodology {background-color="#033c5a" .divider}
 
-## Tokenization of DNA Sequence Data:<br>Char & K-mers
+## Tokenization of DNA Seq. Data: Char & K-mers
 
 :::: {.columns}
-::: {.column width="50%"}
+::: {.column width="45%"}
 ::: {.smaller}
+::: {.tiny-bullets}
 **Single Nucleotide (Char)**
+
 - Token size: 1 bp
 - Vocabulary: {A, C, G, T} → 4 tokens
 - Used in: BiLSTM models
 
 **K-mer Tokenization**
-- Token size: k bp (k = 3–7)
-- Vocabulary: 4^k possible k-mers
+
+- Token size: k bp ($k \in \{3, 4, 5, 6, 7\}$)  
+- Vocabulary: $4^k$ possible k-mers
 - Overlapping: sliding window, stride = 1
 - Used in: BiLSTM, Logistic Regression
 
 **Combined K-mers (Novel)**
-- Concatenate features from k=3,4,5,6,7
+
+- Concatenate features from $k \in \{3, 4, 5, 6, 7\}$
 - Each k vectorized separately via TF-IDF
 - Features horizontally stacked
-- Best performing approach
+- **_Best performing approach_**
 :::
 :::
-::: {.column width="50%"}
+:::
+::: {.column width="55%"}
 ```{=html}
 <svg viewBox="0 0 500 400" xmlns="http://www.w3.org/2000/svg">
   <!-- Title -->
@@ -210,30 +223,35 @@ Figure: data cleaning pipeline
 :::
 ::::
 
-## Tokenization of DNA Sequence Data<br>Part 2: BPE
+## Tokenization of DNA Seq. Data: BPE
 
 :::: {.columns}
-::: {.column width="50%"}
+::: {.column width="45%"}
 ::: {.smaller}
+::: {.tiny-bullets}
 **Byte-Pair Encoding (BPE)**
+
 - Data-driven tokenization
 - Vocabulary: 512 or 4,096 tokens (learned)
 - Iteratively merges most common adjacent pairs
 
 **How BPE Works**
+
 1. Start: A, C, G, T are tokens
 2. Find most frequent pair
 3. Merge it into a new token
 4. Repeat until vocab size reached
 
 **BPE vs K-mers**
-- K-mers: fixed patterns, vocab = 4^k
+
+- K-mers: fixed patterns, vocab = $4^k$
 - BPE: learned from data, flexible vocab
 - Adapts to informative patterns
 - Used in: BiLSTM models
 :::
 :::
-::: {.column width="50%"}
+:::
+::: {.column width="55%"}
 ```{=html}
 <svg viewBox="0 0 500 450" xmlns="http://www.w3.org/2000/svg">
   <!-- Title -->
@@ -325,13 +343,26 @@ Figure/table: results comparison
 ## Interpretability
 
 :::: {.content-grid}
-::: {.content-text}
-- TODO: feature importance approach
-- TODO: key findings
+::: {.content-text .smaller}
+::: {.tiny-bullets}
+**Logistic Regression: Effect Size**
+
+- Coefficient magnitude indicates feature importance
+- Web app shows table of effect size and k-mer contribution
+- Identifies which k-mers are predictive of promoters
+
+**Other Models: Integrated Gradients**
+
+- Input attribution method: accumulates gradients from baseline to input
+- Measures contribution of each k-mer to predictions
+- Web app visualizes as "in-silico mutagenesis" bar plot
+- Shows impact of removing each k-mer on model output
+:::
 :::
 ::: {.content-figure}
 ::: {.figure-placeholder}
-Figure: feature importance plot
+Figure: interpretability visualizations from web app
+(Effect size table + in-silico mutagenesis plot)
 :::
 :::
 ::::
