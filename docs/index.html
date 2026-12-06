@@ -9,7 +9,7 @@
 <link href="index_files/libs/quarto-html/quarto-syntax-highlighting-7b1528b1cba7e9f63f59baa7408a6f56.css" rel="stylesheet" id="quarto-text-highlighting-styles"><meta charset="utf-8">
   <meta name="generator" content="quarto-1.11.9">
 
-  <meta name="dcterms.date" content="2026-12-04">
+  <meta name="dcterms.date" content="2026-12-06">
   <title>Tokenizers and Models for Human Promoter Detection</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -148,8 +148,49 @@
 <p>Ilgaz Kuscu · Dan Kerchner · Alejandro Gomez</p>
 </div>
 <div class="ct-date">
-<p>2026-12-04</p>
+<p>2026-12-06</p>
 </div>
+</section>
+<section class="slide level2">
+<h2>Background: DNA</h2>
+<div class="columns">
+<div class="column" style="width:100%;">
+<ul>
+<li>DNA is the molecule that encodes the instructions for building proteins</li>
+<li>Proteins perform virtually <em>every</em> critical function in life</li>
+</ul>
+</div></div>
+</section>
+<section class="slide level2">
+<h2>Background: Central Dogma</h2>
+<div class="columns">
+<div class="column" style="width:100%;">
+<p>Central Dogma of Molecular Biology</p>
+<p><em>DNA –&gt; RNA –&gt; Proteins</em></p>
+</div></div>
+<div class="columns">
+<div class="column" style="width:100%;">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="img/Transcription.jpeg" style="width:75.0%"></p>
+<figcaption>Transcription Process</figcaption>
+</figure>
+</div>
+</div></div>
+</section>
+<section class="slide level2">
+<h2>Background: Promoter Region</h2>
+<div class="columns">
+<div class="column" style="width:100%;">
+<p>Why build a predictive model?</p>
+<ul>
+<li><em>Interpretability</em> - Which sequence features (motifs) make a promoter a promoter?<br>
+</li>
+<li>Not all human promoters are catalogued, esp.&nbsp;tissue-specific and condition-specific promoters</li>
+<li>Many other species are newly-sequenced; lab detection of promoter regions is slow/costly</li>
+<li>~90% of disease mutations occur in regulatory regions (such as promoters)</li>
+</ul>
+</div></div>
 </section>
 <section class="slide level2">
 <h2>Overview and Motivation</h2>
@@ -205,7 +246,7 @@
 <h2>Methodology</h2>
 </section>
 <section class="slide level2">
-<h2>Tokenization of DNA Sequence Data (Part 1: Char &amp; K-mers)</h2>
+<h2>Tokenization of DNA Sequence Data:<br>Char &amp; K-mers</h2>
 <div class="columns">
 <div class="column" style="width:50%;">
 <div class="smaller">
@@ -282,7 +323,7 @@
 </div></div>
 </section>
 <section class="slide level2">
-<h2>Tokenization of DNA Sequence Data (Part 2: BPE)</h2>
+<h2>Tokenization of DNA Sequence Data<br>Part 2: BPE</h2>
 <div class="columns">
 <div class="column" style="width:50%;">
 <div class="smaller">

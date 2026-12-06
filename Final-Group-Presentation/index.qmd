@@ -25,10 +25,53 @@ Ilgaz Kuscu · Dan Kerchner · Alejandro Gomez
 {{< meta date >}}
 :::
 
+## Background: DNA
+
+:::: {.columns}
+::: {.column width="100%"}
+* DNA is the molecule that encodes the instructions for building proteins
+* Proteins perform virtually _every_ critical function in life
+:::
+::::
+
+## Background: Central Dogma
+
+:::: {.columns}
+::: {.column width="100%"}
+Central Dogma of Molecular Biology
+
+_DNA --> RNA --> Proteins_
+
+:::
+::::
+
+:::: {.columns}
+::: {.column width="100%"}
+![Transcription Process](img/Transcription.jpeg){width="75%"}
+:::
+::::
+
+## Background: Promoter Region
+
+
+:::: {.columns}
+::: {.column width="100%"}
+Why build a predictive model?
+
+* _Interpretability_ - Which sequence features (motifs) make a promoter a promoter?  
+* Not all human promoters are catalogued, esp. tissue-specific and condition-specific promoters
+* Many other species are newly-sequenced; lab detection of promoter regions is slow/costly
+* ~90% of disease mutations occur in regulatory regions (such as promoters)
+
+:::
+::::
+
+
 ## Overview and Motivation
 
 :::: {.content-grid}
 ::: {.content-text}
+
 - TODO: problem statement — why detecting human promoter regions matters
 - TODO: framing as an NLP / sequence-classification task
 - TODO: project goals and research questions
@@ -73,7 +116,7 @@ Figure: data cleaning pipeline
 
 ## Methodology {background-color="#033c5a" .divider}
 
-## Tokenization of DNA Sequence Data (Part 1: Char & K-mers)
+## Tokenization of DNA Sequence Data:<br>Char & K-mers
 
 :::: {.columns}
 ::: {.column width="50%"}
@@ -167,7 +210,7 @@ Figure: data cleaning pipeline
 :::
 ::::
 
-## Tokenization of DNA Sequence Data (Part 2: BPE)
+## Tokenization of DNA Sequence Data<br>Part 2: BPE
 
 :::: {.columns}
 ::: {.column width="50%"}
