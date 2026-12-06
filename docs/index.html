@@ -133,6 +133,14 @@
     <div class="slides">
 
 
+<section class="slide level2">
+
+<style>
+.tiny-bullets {
+  font-size: 0.75em;
+}
+</style>
+</section>
 <section class="slide level2 custom-title" data-background-color="#033c5a">
 <h2></h2>
 <div class="ct-series">
@@ -246,15 +254,35 @@
 <h2>Methodology</h2>
 </section>
 <section class="slide level2">
-<h2>Tokenization of DNA Sequence Data:<br>Char &amp; K-mers</h2>
+<h2>Tokenization of DNA Seq. Data: Char &amp; K-mers</h2>
 <div class="columns">
-<div class="column" style="width:50%;">
+<div class="column" style="width:45%;">
 <div class="smaller">
-<p><strong>Single Nucleotide (Char)</strong> - Token size: 1 bp - Vocabulary: {A, C, G, T} → 4 tokens - Used in: BiLSTM models</p>
-<p><strong>K-mer Tokenization</strong> - Token size: k bp (k = 3–7) - Vocabulary: 4^k possible k-mers - Overlapping: sliding window, stride = 1 - Used in: BiLSTM, Logistic Regression</p>
-<p><strong>Combined K-mers (Novel)</strong> - Concatenate features from k=3,4,5,6,7 - Each k vectorized separately via TF-IDF - Features horizontally stacked - Best performing approach</p>
+<div class="tiny-bullets">
+<p><strong>Single Nucleotide (Char)</strong></p>
+<ul>
+<li>Token size: 1 bp</li>
+<li>Vocabulary: {A, C, G, T} → 4 tokens</li>
+<li>Used in: BiLSTM models</li>
+</ul>
+<p><strong>K-mer Tokenization</strong></p>
+<ul>
+<li>Token size: k bp (<span class="math inline">\(k \in \{3, 4, 5, 6, 7\}\)</span>)<br>
+</li>
+<li>Vocabulary: <span class="math inline">\(4^k\)</span> possible k-mers</li>
+<li>Overlapping: sliding window, stride = 1</li>
+<li>Used in: BiLSTM, Logistic Regression</li>
+</ul>
+<p><strong>Combined K-mers (Novel)</strong></p>
+<ul>
+<li>Concatenate features from <span class="math inline">\(k \in \{3, 4, 5, 6, 7\}\)</span></li>
+<li>Each k vectorized separately via TF-IDF</li>
+<li>Features horizontally stacked</li>
+<li><strong><em>Best performing approach</em></strong></li>
+</ul>
 </div>
-</div><div class="column" style="width:50%;">
+</div>
+</div><div class="column" style="width:55%;">
 <svg viewbox="0 0 500 400" xmlns="http://www.w3.org/2000/svg">
   <!-- Title -->
   <text x="250" y="30" font-size="20" font-weight="bold" text-anchor="middle">
@@ -323,15 +351,34 @@
 </div></div>
 </section>
 <section class="slide level2">
-<h2>Tokenization of DNA Sequence Data<br>Part 2: BPE</h2>
+<h2>Tokenization of DNA Seq. Data: BPE</h2>
 <div class="columns">
-<div class="column" style="width:50%;">
+<div class="column" style="width:45%;">
 <div class="smaller">
-<p><strong>Byte-Pair Encoding (BPE)</strong> - Data-driven tokenization - Vocabulary: 512 or 4,096 tokens (learned) - Iteratively merges most common adjacent pairs</p>
-<p><strong>How BPE Works</strong> 1. Start: A, C, G, T are tokens 2. Find most frequent pair 3. Merge it into a new token 4. Repeat until vocab size reached</p>
-<p><strong>BPE vs K-mers</strong> - K-mers: fixed patterns, vocab = 4^k - BPE: learned from data, flexible vocab - Adapts to informative patterns - Used in: BiLSTM models</p>
+<div class="tiny-bullets">
+<p><strong>Byte-Pair Encoding (BPE)</strong></p>
+<ul>
+<li>Data-driven tokenization</li>
+<li>Vocabulary: 512 or 4,096 tokens (learned)</li>
+<li>Iteratively merges most common adjacent pairs</li>
+</ul>
+<p><strong>How BPE Works</strong></p>
+<ol type="1">
+<li>Start: A, C, G, T are tokens</li>
+<li>Find most frequent pair</li>
+<li>Merge it into a new token</li>
+<li>Repeat until vocab size reached</li>
+</ol>
+<p><strong>BPE vs K-mers</strong></p>
+<ul>
+<li>K-mers: fixed patterns, vocab = <span class="math inline">\(4^k\)</span></li>
+<li>BPE: learned from data, flexible vocab</li>
+<li>Adapts to informative patterns</li>
+<li>Used in: BiLSTM models</li>
+</ul>
 </div>
-</div><div class="column" style="width:50%;">
+</div>
+</div><div class="column" style="width:55%;">
 <svg viewbox="0 0 500 450" xmlns="http://www.w3.org/2000/svg">
   <!-- Title -->
   <text x="250" y="30" font-size="20" font-weight="bold" text-anchor="middle">
@@ -423,15 +470,26 @@
 <section class="slide level2">
 <h2>Interpretability</h2>
 <div class="content-grid">
-<div class="content-text">
+<div class="content-text smaller">
+<div class="tiny-bullets">
+<p><strong>Logistic Regression: Effect Size</strong></p>
 <ul>
-<li>TODO: feature importance approach</li>
-<li>TODO: key findings</li>
+<li>Coefficient magnitude indicates feature importance</li>
+<li>Web app shows table of effect size and k-mer contribution</li>
+<li>Identifies which k-mers are predictive of promoters</li>
 </ul>
+<p><strong>Other Models: Integrated Gradients</strong></p>
+<ul>
+<li>Input attribution method: accumulates gradients from baseline to input</li>
+<li>Measures contribution of each k-mer to predictions</li>
+<li>Web app visualizes as “in-silico mutagenesis” bar plot</li>
+<li>Shows impact of removing each k-mer on model output</li>
+</ul>
+</div>
 </div>
 <div class="content-figure">
 <div class="figure-placeholder">
-<p>Figure: feature importance plot</p>
+<p>Figure: interpretability visualizations from web app (Effect size table + in-silico mutagenesis plot)</p>
 </div>
 </div>
 </div>
