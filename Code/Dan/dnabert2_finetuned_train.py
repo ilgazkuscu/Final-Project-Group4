@@ -165,6 +165,20 @@ def compute_metrics(y_true, probs) -> dict:
     }
 
 
+def build_hyperparameter_suffix(args) -> str:
+    """Build a filename suffix from key hyperparameters to distinguish models."""
+    parts = [
+        f"e{args.epochs}",
+        f"b{args.batch}",
+        f"lr{args.lr:.0e}",
+        f"wd{args.weight_decay:.2f}",
+        f"llrd{args.llrd_factor:.2f}",
+        f"ls{args.label_smoothing:.2f}",
+        f"aug{'1' if args.augment else '0'}",
+    ]
+    return "_" + "_".join(parts)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--epochs", type=int, default=10)
@@ -182,7 +196,7 @@ def main():
     ap.add_argument("--quick", action="store_true", help="tiny subset smoke test")
     args = ap.parse_args()
 
-    suffix = "_quick" if args.quick else ""
+    suffix = "_quick" if args.quick else build_hyperparameter_suffix(args)
     RESULTS_DIR.mkdir(exist_ok=True)
     ckpt_path = RESULTS_DIR / f"dnabert2_finetuned_state_dict{suffix}.pt"
 

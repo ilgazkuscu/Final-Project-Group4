@@ -33,20 +33,29 @@ ALEJANDRO_DIR = HERE / "models" / "alejandro"    # Alejandro's small model files
 
 # Big files (DNABERT-2 weights) are on Hugging Face; a copy found in models/ is used first.
 HF_REPO = "alejandrog-alt/promoter-models"
-DAN_FINETUNED_FILE = "dnabert2_finetuned_state_dict.pt"   # on Hugging Face: dan/<this name>
+DAN_FINETUNED_REGISTRY = RESULTS_DIR / "dnabert2_finetuned_models.json"
 
 # Alejandro's best model of each type (chosen on dev). The DNABERT-2 ones are big.
 ALEJANDRO_SMALL = ["logreg_tfidf_k6_C0.01", "bilstm_char_lr5e-4"]
 ALEJANDRO_BIG = ["dnabert2_frozen_logreg_C0.01", "dnabert2_finetuned_lr3e-5"]
 
 
-def dan_finetuned_path() -> str:
+def load_dan_finetuned_models() -> list[tuple[str, dict]]:
+    """Load registered Dan finetuned DNABERT-2 models from registry.
+    Returns list of (name, entry) tuples, where entry has 'file' and 'label' keys."""
+    if DAN_FINETUNED_REGISTRY.exists():
+        entries = json.loads(DAN_FINETUNED_REGISTRY.read_text())
+        return list(entries.items())
+    return []
+
+
+def dan_finetuned_path(filename: str) -> str:
     """Dan's fine-tuned DNABERT-2: local file if present, else from Hugging Face."""
-    local = RESULTS_DIR / DAN_FINETUNED_FILE
+    local = RESULTS_DIR / filename
     if local.exists():
         return str(local)
     from huggingface_hub import hf_hub_download
-    return hf_hub_download(HF_REPO, f"dan/{DAN_FINETUNED_FILE}")
+    return hf_hub_download(HF_REPO, f"dan/{filename}")
 
 
 class DownloadedAlejandroModel(AlejandroModel):
@@ -110,13 +119,24 @@ def initialize_models():
         load_errors.append(f"DNABERT-2 (frozen): {e}")
         registry.register("Dan: DNABERT-2 (Frozen Embeddings)", DummyDNABERTFrozenModel())
 
-    # DNABERT-2 fine-tuned: pretrained architecture from the Hugging Face cache + fine-tuned state dict
-    try:
-        registry.register("Dan: DNABERT-2 (Fine-tuned)",
-                          DNABERT2FineTunedModel(dan_finetuned_path()))  # local or Hugging Face
-    except Exception as e:
-        load_errors.append(f"DNABERT-2 (fine-tuned): {e}")
-        registry.register("Dan: DNABERT-2 (Fine-tuned)", DummyDNABERTFineTunedModel())
+    # DNABERT-2 fine-tuned: load all registered models from registry
+    finetuned_models = load_dan_finetuned_models()
+    if finetuned_models:
+        for model_name, entry in finetuned_models:
+            try:
+                registry.register(entry["label"],
+                                  DNABERT2FineTunedModel(dan_finetuned_path(entry["file"])))
+            except Exception as e:
+                load_errors.append(f"{entry['label']}: {e}")
+                registry.register(entry["label"], DummyDNABERTFineTunedModel())
+    else:
+        # Fallback for no registry (backward compatibility)
+        try:
+            registry.register("Dan: DNABERT-2 (Fine-tuned)",
+                              DNABERT2FineTunedModel(dan_finetuned_path("dnabert2_finetuned_state_dict.pt")))
+        except Exception as e:
+            load_errors.append(f"DNABERT-2 (fine-tuned): {e}")
+            registry.register("Dan: DNABERT-2 (Fine-tuned)", DummyDNABERTFineTunedModel())
 
     # Alejandro's best model of each type. His DNABERT-2 models are built differently from
     # Dan's (mean of all tokens, one output), so they are loaded with his own code
@@ -237,7 +257,19 @@ def show_test_metrics(metrics: dict):
 registry, load_errors = initialize_models()
 test_results = load_results("logistic_regression_test_results.json")
 dnabert_test_results = load_results("dnabert2_frozen_test_results.json")
-dnabert_finetuned_test_results = load_results("dnabert2_finetuned_test_results.json")
+# For fine-tuned models, load from each model's specific results file
+finetuned_models = load_dan_finetuned_models()
+dnabert_finetuned_test_results = {}
+for model_name, entry in finetuned_models:
+    if "results_file" in entry:
+        result = load_results(entry["results_file"])
+        if result:
+            dnabert_finetuned_test_results[entry["label"]] = result
+# Fallback for single model (backward compatibility)
+if not dnabert_finetuned_test_results:
+    result = load_results("dnabert2_finetuned_test_results.json")
+    if result:
+        dnabert_finetuned_test_results["Dan: DNABERT-2 (Fine-tuned)"] = result
 
 if not registry.list_models():
     st.error("No models available. Please run logistic_regression_train.py first.")
@@ -287,7 +319,7 @@ with st.sidebar:
             test = dnabert_test_results
         else:
             st.write("**Training:** all parameters fine-tuned (transformer + classification head)")
-            test = dnabert_finetuned_test_results
+            test = dnabert_finetuned_test_results.get(selected_model_name)
         if test:
             st.subheader("Test Set Metrics")
             show_test_metrics(test["test_metrics"])
