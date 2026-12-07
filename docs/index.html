@@ -196,51 +196,65 @@
 </section>
 <section class="slide level2">
 <h2>Overview and Motivation</h2>
-<div class="content-grid">
-<div class="content-text">
-<ul>
-<li>TODO: problem statement — why detecting human promoter regions matters</li>
-<li>TODO: framing as an NLP / sequence-classification task</li>
-<li>TODO: project goals and research questions</li>
-</ul>
-</div>
-<div class="content-figure">
-<div class="figure-placeholder">
-<p>Figure: motivating diagram (e.g.&nbsp;promoter region in a gene)</p>
-</div>
-</div>
-</div>
+<div class="columns">
+<div class="column" style="width:100%;">
+<p><strong>Research Question</strong></p>
+<p>How do tokenization strategy and model architecture affect the accuracy (as MCC) of promoter detection in human DNA sequences?</p>
+</div></div>
+<div class="columns">
+<div class="column" style="width:100%;">
+<p><strong>Four NLP Approaches Compared</strong></p>
+<ol type="1">
+<li><strong>Logistic regression</strong> using k-mer tokenization (classical approach)</li>
+<li><strong>BiLSTM</strong> with learned embeddings (recurrent sequence model)</li>
+<li><strong>DNABERT-2 frozen</strong> with logistic regression (pretrained transformer embeddings, frozen weights)</li>
+<li><strong>DNABERT-2 fine-tuned</strong> (pretrained transformer, retrained end-to-end)</li>
+</ol>
+</div></div>
 </section>
 <section class="slide level2">
 <h2>Dataset</h2>
 <div class="content-grid">
-<div class="content-text">
+<div class="content-text smaller">
 <ul>
-<li>Origin</li>
-<li>Descriptive metrics</li>
+<li>Genome Understanding Evaluation (GUE) benchmark dataset introduced with DNABERT-2</li>
+<li>Human promoters subset</li>
+<li><strong>Final cleaned dataset: 59,007 sequences</strong>
+<ul>
+<li>Training: 47,231 | Validation: 5,878 | Test: 5,898</li>
+</ul></li>
+<li><strong>Fixed sequence length: 300 bp</strong> (centered at TSS, positions −249 to +50)</li>
+<li><strong>Perfect class balance: ~50% promoter / ~50% non-promoter</strong></li>
 </ul>
 </div>
-<div class="content-figure">
-<div class="figure-placeholder">
-<p>Figure/table: dataset summary (class balance, sequence lengths, sample counts)</p>
-</div>
-</div>
-</div>
-</section>
-<section class="slide level2">
-<h2>Data Quality &amp; Data Cleaning</h2>
-<div class="content-grid">
-<div class="content-text">
-<ul>
-<li>TODO: data quality issues found</li>
-<li>Removed sequences containing <code>N</code></li>
-<li>TODO: before/after cleaning stats</li>
-</ul>
-</div>
-<div class="content-figure">
-<div class="figure-placeholder">
-<p>Figure: data cleaning pipeline</p>
-</div>
+<div class="content-figure smaller">
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th>Metric</th>
+<th>Train</th>
+<th>Val</th>
+<th>Test</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Sequences</td>
+<td>47,231</td>
+<td>5,878</td>
+<td>5,898</td>
+</tr>
+<tr class="even">
+<td>Promoters</td>
+<td>~50%</td>
+<td>~50%</td>
+<td>~50%</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Non-promoters:</strong><br>
+90% synthetic hybrids,<br>
+10% genomic fragments</p>
 </div>
 </div>
 </section>

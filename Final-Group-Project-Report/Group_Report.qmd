@@ -1,11 +1,11 @@
 ---
 title: "Tokenizers and Models for Human Promoter Detection"
-subtitle: "An NLP Approach to Genomic Sequence Classification"
+subtitle: "Comparing NLP Approaches to Genomic Sequence Classification"
 date: today
 authors:
-  - name: Ilgaz Kuscu
-  - name: Dan Kerchner
   - name: Alejandro Gomez
+  - name: Dan Kerchner
+  - name: Ilgaz Kuscu
 format: pdf
 documentclass: article
 classoption: 12pt
@@ -17,7 +17,7 @@ header-includes:
 
 # 1. Introduction
 
-Promoters are regulatory DNA regions located immediately upstream of genes, marking where transcription begins. Accurate identification of promoters in novel genomic sequences has broad applications: annotating newly sequenced genomes (e.g., the Earth BioGenome Project), interpreting disease-associated mutations, designing synthetic gene therapies, and understanding gene regulation at a systems level. While human promoters are well-characterized in model organisms, computational models are needed to rapidly scan unannotated genomes and assess whether candidate regulatory sequences function as promoters.
+Promoters are regulatory DNA regions located immediately upstream of genes, marking where transcription begins. Accurate identification of promoters in genomic sequences has broad applications: annotating newly sequenced genomes (e.g., the Earth BioGenome Project), interpreting disease-associated mutations, designing synthetic gene therapies, and understanding gene regulation at a systems level. While human promoters are well-characterized in model organisms, computational models are needed to rapidly scan unannotated genomes and assess whether candidate regulatory sequences function as promoters.
 
 This project investigates how tokenization strategy and model architecture affect the accuracy of promoter detection in human DNA sequences. We compare four model concepts ranging from classical statistical baselines to modern deep learning approaches:
 
@@ -107,7 +107,7 @@ Tokenization is the first step in converting DNA sequences into a representation
 
 ### 3.1.1 K-mer Tokenization (Logistic Regression)
 
-k-mers are contiguous subsequences of length $k$. We tested $k \in \{3, 4, 5, 6, 7\}$, with a novel **combined multi-scale k-mer approach** as the primary innovation.
+k-mers are contiguous subsequences of length $k$. We tested $k \in \{3, 4, 5, 6, 7\}$, with a **combined multi-scale k-mer approach** as the primary innovation.
 
 #### Single K-mer Baseline
 
@@ -115,9 +115,9 @@ Each sequence is converted to a vector of overlapping k-mer counts, then weighte
 
 **Vocabulary size:** $4^k$ possible k-mers. For k=6: 4,096 tokens.
 
-#### **Novel Combined K-mer Approach**
+#### **Combined K-mer Approach**
 
-The key innovation in this work is the **concatenation of TF-IDF vectors across multiple k-values simultaneously**. Rather than selecting a single optimal k, we combine feature matrices from $k \in \{3, 4, 5, 6, 7\}$ by horizontal stacking:
+A key innovation in this work is the **concatenation of TF-IDF vectors across multiple k-values simultaneously**. Rather than selecting a single optimal k, we combine feature matrices from $k \in \{3, 4, 5, 6, 7\}$ by horizontal stacking:
 
 1. **Independent tokenization:** For each k-value, generate overlapping k-mers and fit a separate TF-IDF vectorizer on the training sequences.
 2. **Per-sequence vectorization:** Convert each sequence into k separate TF-IDF vectors (one per k-value).
@@ -426,7 +426,7 @@ Zhou et al. (2024) report an MCC of 0.868 (86.77 on their 0–100 scale) for DNA
 
 The agreement between two independent implementations shows that the published performance is reproducible on the cleaned data.
 
-### Combined K-mers Logistic Regression: A Novel Multi-Scale Approach
+### Combined K-mers Logistic Regression: A Multi-Scale Approach
 
 The combined k-mers approach is the **primary technical innovation** of the logistic regression component. It concatenates TF-IDF vectors from all $k \in \{3, 4, 5, 6, 7\}$, creating a feature space of 21,824 dimensions. The same logistic regression classifier learns weights across all scales simultaneously using L1 regularization, effectively performing automatic scale selection.
 

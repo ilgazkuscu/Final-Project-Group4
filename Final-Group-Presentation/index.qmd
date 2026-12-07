@@ -72,50 +72,58 @@ Why build a predictive model?
 
 ## Overview and Motivation
 
-:::: {.content-grid}
-::: {.content-text}
+:::: {.columns}
+::: {.column width="100%"}
 
-- TODO: problem statement — why detecting human promoter regions matters
-- TODO: framing as an NLP / sequence-classification task
-- TODO: project goals and research questions
+**Research Question**
+
+How do tokenization strategy and model architecture affect the accuracy (as MCC) of promoter detection in human DNA sequences?
+
 :::
-::: {.content-figure}
-::: {.figure-placeholder}
-Figure: motivating diagram
-(e.g. promoter region in a gene)
-:::
+::::
+
+:::: {.columns}
+::: {.column width="100%"}
+
+**Four NLP Approaches Compared**
+
+1. **Logistic regression** using k-mer tokenizations (classical approach)
+2. **BiLSTM** with learned embeddings (recurrent sequence model)
+3. **DNABERT-2 frozen** with logistic regression (pretrained transformer embeddings, frozen weights)
+4. **DNABERT-2 fine-tuned** (pretrained transformer, retrained end-to-end)
+
 :::
 ::::
 
 ## Dataset
 
 :::: {.content-grid}
-::: {.content-text}
-- Origin
-- Descriptive metrics
+::: {.content-text .smaller}
+
+* Genome Understanding Evaluation (GUE) benchmark dataset introduced with DNABERT-2
+* Human promoters subset
+* **Final cleaned dataset: 59,007 sequences**
+  - Training: 47,231 | Validation: 5,878 | Test: 5,898
+* **Fixed sequence length: 300 bp** (centered at TSS, positions −249 to +50)
+* **Perfect class balance: ~50% promoter / ~50% non-promoter**
+
 :::
-::: {.content-figure}
-::: {.figure-placeholder}
-Figure/table: dataset summary
-(class balance, sequence lengths, sample counts)
+::: {.content-figure .smaller}
+
+| Metric | Train | Val | Test |
+|--------|-------|-----|------|
+| Sequences | 47,231 | 5,878 | 5,898 |
+| Promoters | ~50% | ~50% | ~50% |
+
+**Non-promoters:**  
+90% synthetic hybrids,  
+10% genomic fragments
+
 :::
-:::
+
 ::::
 
-## Data Quality & Data Cleaning
 
-:::: {.content-grid}
-::: {.content-text}
-- TODO: data quality issues found
-- Removed sequences containing `N`
-- TODO: before/after cleaning stats
-:::
-::: {.content-figure}
-::: {.figure-placeholder}
-Figure: data cleaning pipeline
-:::
-:::
-::::
 
 ## Methodology {background-color="#033c5a" .divider}
 
