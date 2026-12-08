@@ -315,7 +315,7 @@ I compared four models, from simple to complex. Logistic regression learns one w
 
 :::: {.content-grid}
 ::: {.content-text .smaller}
-**How I use the three splits**
+**How we used the three splits**
 
 - **Train:** learn the model weights
 - **Validation:** choose the settings and stop training early
