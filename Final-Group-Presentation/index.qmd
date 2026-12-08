@@ -123,6 +123,43 @@ How do tokenization strategy and model architecture affect the accuracy (as MCC)
 
 ::::
 
+## 90% of non-promoters are partly randomized promoters {.ag-results .nostretch}
+
+::: {.ag-small}
+- Promoters: EPDnew, positions −249 to +50 around the TSS
+- Non-promoters follow DeePromoter: keep 8 of 20 blocks, randomize 12
+- 26,532 non-promoters share exactly 8 blocks with one promoter
+:::
+
+![All splits, cleaned data. Only 3,013 non-promoters are other DNA, although the labels are 50/50.](img/ilgaz_negatives.png){width="80%"}
+
+::: {.notes}
+(40 seconds, Ilgaz) The DNABERT-2 paper only says the non-promoters are "randomly substituted sequences". We traced the recipe to DeePromoter, 2019: cut a promoter into 20 blocks of 15 letters, replace 12 with random letters, keep 8 in place. In our data, 26,532 non-promoters share exactly 8 blocks with one promoter, and almost none share 1 to 7, so the recipe is exact. Only about 3,000 non-promoters look like other real DNA. The labels are balanced, so class imbalance is not the problem. The problem is what the negative class contains.
+
+Likely question: why would anyone build negatives like this? DeePromoter wanted hard negatives that keep some promoter motifs, so the model cannot win on one motif alone.
+
+BRIDGE TO NEXT SLIDE: if most negatives are 60% random letters, a model can win by detecting randomness. We tested that directly.
+:::
+
+## Simple features detect randomness, not promoters {.ag-results .nostretch}
+
+::: {.ag-small}
+- Entropy alone: test MCC 0.64, because random blocks raise entropy
+- On other-DNA non-promoters only, its ROC-AUC falls to 0.60
+- 6-mer baseline: MCC 0.20 on promoters vs other DNA
+:::
+
+![Test set. Blue: the hard case, real DNA that is not a promoter.](img/ilgaz_shortcut.png){width="88%"}
+
+::: {.notes}
+(45 seconds, Ilgaz) Entropy measures how random a sequence is. One number, no biology, already reaches test MCC 0.64, because the randomized blocks push entropy toward its maximum. When we keep only the non-promoters that are other real DNA, entropy drops to ROC-AUC 0.60, close to chance. The same happens to our 6-mer baseline: it catches 95% of randomized promoters but only 29% of real non-promoter DNA, and on a balanced set of promoters and real DNA its MCC is 0.20. So the headline scores mostly measure randomness detection. The report shows the same split for every model in section 6.4.
+
+Likely question: is class imbalance an issue? No, every split is 49.6 to 50.2% promoters. The imbalance is inside the negative class, 90 to 10.
+
+BRIDGE TO NEXT SLIDE: now the models, starting with how we split and tokenized the data.
+:::
+
+
 
 
 ## Methodology {background-color="#033c5a" .divider}
@@ -492,6 +529,42 @@ $\text{MCC} = \frac{(\text{TP} \times \text{TN}) - (\text{FP} \times \text{FN})}
 Here are the final results on the test set. Fine-tuned DNABERT-2 performs best, with an MCC of 0.88. The BiLSTM is close, 0.83, with far fewer parameters and shorter training. Pretraining also helps: frozen DNABERT-2, 0.79, beats logistic regression on k-mers, 0.76. On the right, only the tokenizer changes: single letters work best for the BiLSTM, and larger tokens perform worse.
 :::
 
+
+## Shuffling letters drops a 6-mer model from 0.77 to 0.36 {.ag-results .nostretch}
+
+::: {.ag-small}
+- Shuffling keeps letter percentages and destroys order
+- Markov chains improve with more context up to order 6, then overfit
+:::
+
+![Validation MCC. Left: the same 6-mer logistic regression on real and shuffled letters. Right: one Markov chain per class.](img/ilgaz_order.png){width="88%"}
+
+::: {.notes}
+(40 seconds, Ilgaz) To measure how much of the signal is order, we shuffled the letters inside every sequence. That keeps the letter percentages and destroys the order. The same 6-mer model drops from 0.77 to 0.36, so letter percentages are worth about 0.35 and the rest is order. A Markov chain of order k predicts each letter from the k letters before it. With one chain per class it reaches 0.74 at order 6, with no training loop, and gets worse at order 8 because there are too few examples per context.
+
+Likely question: why not a Markov chain in the final table? It was not scored on test; it is a diagnostic for how much context matters.
+
+BRIDGE TO NEXT SLIDE: order matters, so a small recurrent model on single letters should do well.
+:::
+
+## A BiGRU with attention ties the BiLSTM at 0.83 MCC {.ag-results .nostretch}
+
+::: {.ag-small}
+- 150K weights vs 199K, because a GRU has 3 gate blocks, not 4
+- Attention peaks at position 249; the TSS is position 250
+- Reverse-complement training: 0.84 on both strands, vs 0.72 flipped
+:::
+
+![Test MCC, single-letter tokens, same embedding and hidden sizes.](img/ilgaz_gru.png){width="80%"}
+
+::: {.notes}
+(45 seconds, Ilgaz) We replaced the LSTM with a GRU and the mean pooling with attention pooling. Attention scores every position and averages with those weights, so we can see where the model looks. Test MCC is 0.829, within 0.004 of both BiLSTMs, with 25% fewer weights; with one run each, that is a tie, not a win. For promoters the attention weight peaks at position 249, next to the TSS at 250, which the model was never told. DNA has two strands, so we also trained with reverse complements. That did not raise the score, because every sequence here points the same way, but it keeps 0.84 when the input is flipped, where the other models drop to 0.72.
+
+Likely question: why does RC training lower the score? The benchmark never shows a flipped promoter, so learning both readings costs capacity and earns nothing here.
+
+BRIDGE TO NEXT SLIDE: what the models look at, from the attribution methods.
+:::
+
 ## Interpretability
 
 :::: {.content-grid}
@@ -540,17 +613,23 @@ Screenshot: Streamlit app
 
 :::: {.content-grid}
 ::: {.content-text}
-- TODO: summary of findings
-- TODO: limitations
-- TODO: future work
-:::
-::: {.content-figure}
-::: {.figure-placeholder}
-Figure: summary graphic
-:::
+- Fine-tuned DNABERT-2 is best at 0.88, ahead of the BiLSTM by 0.05
+- Single-letter recurrent models reach 0.83 with about 1/600 of its weights
+- Scores mostly measure randomness, because 90% of non-promoters are randomized
+- Next: GC-matched genomic negatives, several seeds, the mouse test set
 :::
 ::::
 
+::: {.notes}
+(40 seconds, Ilgaz) Fine-tuned DNABERT-2 is the best model at 0.88, but a BiLSTM or BiGRU on single letters reaches 0.83 with about 200 thousand weights instead of 117 million. The open question is what these scores measure. Ninety percent of the non-promoters are randomized promoters, and every model is much weaker on the non-promoters that are real DNA. A fair next benchmark uses genomic background with the same GC content, or shuffles that keep letter pairs, and reports several seeds per model. Dan's mouse test set is the first step, and the models did worse there.
+
+Likely question: would DNABERT-2 still win on real negatives? It was the strongest on the real-DNA subgroup in section 6.4 of the report, so probably yes, but we did not test GC-matched negatives.
+:::
+
 ## References {.smaller}
 
-- TODO
+- Dreos, R., et al. (2013). EPD and EPDnew. *Nucleic Acids Research*, 41(D1).
+- Krützfeldt, L.-M., Schubach, M., & Kircher, M. (2020). The impact of different negative training data on regulatory sequence predictions. *PLoS ONE*, 15(12).
+- Oubounyt, M., et al. (2019). DeePromoter: robust promoter predictor using deep learning. *Frontiers in Genetics*, 10:286.
+- Zhou, Z., et al. (2024). DNABERT-2: efficient foundation model and benchmark for multi-species genome. *ICLR 2024*.
+- TODO: other references
