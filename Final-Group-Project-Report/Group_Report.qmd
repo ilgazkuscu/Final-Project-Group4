@@ -54,7 +54,7 @@ Promoters are centered at the TSS (transcription start site, position 250), givi
 
 **Composition:** Promoters are GC-rich (61.2% GC vs. 54.4% in non-promoters). The GC-by-position profile shows increasing divergence toward the TSS, with the strongest compositional signal in blocks 14–19 (positions ~220–285). Position 250 (the TSS) has strong Inr (Initiator) motif signals.
 
-**Non-promoter construction:** This is the most important finding for interpreting model performance:
+**Non-promoter construction:** This is the most important finding for interpreting model performance. The DNABERT-2 paper describes the non-promoters only as randomly substituted sequences (Zhou et al., 2024). The recipe matches DeePromoter (Oubounyt et al., 2019), which splits each promoter into 20 blocks, replaces 12 with random letters, and keeps 8 in place, so that the negatives share some promoter motifs and the model cannot rely on one motif alone:
 
 - **90% (26,548 sequences):** Synthetic hybrids created by keeping exactly 8 of 20 blocks (15 letters each) from a real promoter and replacing the other 12 with random letters (25% each of A, C, G, T). Block 20 (positions 286–300) is always retained.
 - **10% (3,050 sequences):** Genomic fragments without a known promoter parent (lower CpG depletion, lower entropy than real DNA).
@@ -399,6 +399,8 @@ All models were trained on the cleaned data, with hyperparameters chosen on vali
 | BiLSTM 6-mers | A | 0.737 | 86.7% | 0.873 | 0.928 | 461K | 263 sec |
 | BiLSTM BPE-4096 | A | 0.714 | 85.7% | 0.857 | 0.935 | 461K | 69 sec |
 
+A third implementation (Implementation C, Ilgaz) trained a BiGRU with attention pooling on single characters, with the same embedding (64) and hidden (128) sizes as the BiLSTM of Implementation A. It reached test MCC 0.829 (accuracy 91.5%, F1 0.916, ROC-AUC 0.973) with 149,826 parameters, within 0.004 of both single-character BiLSTMs. Details are in `Code/Ilgaz/GRU_attention_findings.md`.
+
 ### Fine-Tuned DNABERT-2: Two Independent Runs
 
 Implementation A (mean-pooling head, learning rate 3e-5) reached a test MCC of 0.880 (accuracy 94.0%), and Implementation B (standard classification head, learning rate 2e-5) reached 0.872 (accuracy 93.6%).
@@ -490,6 +492,8 @@ The single-character BiLSTMs of both implementations reach a test MCC of 0.832�
 
 With single characters, the order-aware BiLSTM (test MCC 0.833) outperforms every bag-of-k-mers model; however, this comparison changes the tokenizer as well as the model. With the same 6-mer tokens, the BiLSTM outperformed logistic regression on the original data (validation MCC 0.801 vs. 0.785) but not on the cleaned data (0.763 vs. 0.787). The clear benefit of order-aware modeling therefore appears only with single-character tokens.
 
+Two order controls (Implementation C, `Code/Ilgaz/step2b_order_models.ipynb`, validation set) measure the size of the order signal directly. Shuffling the letters inside every sequence keeps the letter percentages and destroys the order; the same 6-mer TF-IDF logistic regression then drops from MCC 0.769 to 0.357, so letter percentages account for about 0.35 and the rest comes from order. A Markov chain classifier (one chain per class, add-one smoothing) improves with each extra letter of context, from 0.337 at order 0 to 0.740 at order 6, and falls to 0.611 at order 8 because most 9-letter contexts are seen too rarely to estimate.
+
 ---
 
 ## 6.3 Model Interpretability (Integrated Gradients and In Silico Mutagenesis)
@@ -552,6 +556,7 @@ We re-scored the saved test predictions of the Implementation A models trained o
 - All models detect the synthetic hybrids with high sensitivity (0.908–0.971), whether or not the parent promoter is in the training set.
 - Real-DNA non-promoters (the genomic fragments) are much harder: the other models detect only 0.258–0.404 of them, while fine-tuned DNABERT-2 detects 0.710. On the TATA decoys, it detects 0.804, compared with 0.239–0.457 for the other models.
 - Fine-tuned DNABERT-2's advantage therefore comes mostly from these hard, real-DNA negatives. Frozen DNABERT-2 does not share it (0.258), so the advantage requires fine-tuning, not only pretraining.
+- Part of every score is randomness detection. Trinucleotide entropy alone, as a one-feature logistic regression fit on the cleaned training set, reaches test MCC 0.639 (ROC-AUC 0.900), because the random blocks push the hybrids toward maximum entropy. Restricted to promoters vs. genomic fragments, its ROC-AUC falls to 0.603. Re-scoring the k = 6 logistic regression (cleaned data) on a balanced set of promoters and genomic fragments (310 each) gives MCC 0.204 (`Code/Ilgaz/step4_data_quality.py`). Every split is 49.6–50.2% promoters, so the issue is not class imbalance but the 90/10 mix inside the negative class, which other benchmarks avoid with genomic-background or dinucleotide-shuffled negatives (Krützfeldt et al., 2020).
 - The 19 test sequences that also appear in the training set have almost no effect: MCC with and without them is nearly identical for every model (for example, 0.826 vs. 0.828 for the single-character BiLSTM).
 
 ## 6.5 Interactive Application
@@ -634,6 +639,8 @@ Ji, Y., et al. (2021). DNABERT: Pre-trained bidirectional encoder representation
 
 Kokhlikyan, N., et al. (2020). Captum: A unified and generic model interpretability library for PyTorch. *arXiv:2009.07896*. https://doi.org/10.48550/arXiv.2009.07896
 
+Krützfeldt, L.-M., Schubach, M., & Kircher, M. (2020). The impact of different negative training data on regulatory sequence predictions. *PLoS ONE*, 15(12), e0237412. https://doi.org/10.1371/journal.pone.0237412
+
 Lewin, H. A., et al. (2018). Earth BioGenome Project: Sequencing life for the future of life. *PNAS*, 115(17), 4325–4333. https://doi.org/10.1073/pnas.1720115115
 
 Loshchilov, I., & Hutter, F. (2019). Decoupled weight decay regularization. *ICLR 2019*. https://doi.org/10.48550/arXiv.1711.05101
@@ -643,6 +650,8 @@ Maurano, M. T., et al. (2012). Systematic localization of common disease-associa
 Nair, S., Shrikumar, A., Schreiber, J., & Kundaje, A. (2022). fastISM: performant in silico saturation mutagenesis for convolutional neural networks. *Bioinformatics*, 38(9), 2397–2403. https://doi.org/10.1093/bioinformatics/btac135
 
 Naso, M. F., et al. (2017). Adeno-associated virus (AAV) as a vector for gene therapy. *BioDrugs*, 31(4), 317–334. https://doi.org/10.1007/s40259-017-0234-5
+
+Oubounyt, M., Louadi, Z., Tayara, H., & Chong, K. T. (2019). DeePromoter: Robust promoter predictor using deep learning. *Frontiers in Genetics*, 10, 286. https://doi.org/10.3389/fgene.2019.00286
 
 Sennrich, R., Haddow, B., & Birch, A. (2016). Neural machine translation of rare words with subword units. *ACL 2016*, 1715–1725. https://doi.org/10.18653/v1/P16-1162
 
