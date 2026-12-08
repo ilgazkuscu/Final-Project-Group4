@@ -296,19 +296,55 @@ How do tokenization strategy and model architecture affect the accuracy (as MCC)
 
 ## Models
 
+| Model | Input tokens | What is trained | Trainable parameters |
+|---|---|---|---|
+| Logistic regression | k-mer counts (TF-IDF) | one weight per k-mer | 4,097 |
+| BiLSTM | single letters, 6-mers or BPE | the whole network, from scratch | 199,297 |
+| DNABERT-2 frozen | DNABERT-2 tokens (BPE) | only a logistic-regression layer on top | 769 |
+| DNABERT-2 fine-tuned | DNABERT-2 tokens (BPE) | the whole pretrained model | 117 million |
+
+::: {.tip-box}
+**Pretrained:** DNABERT-2 learned from the genomes of many species before our project.
+:::
+
+::: {.notes}
+I compared four models, from simple to complex. Logistic regression learns one weight for each k-mer. The BiLSTM is trained from scratch and reads the sequence in both directions. DNABERT-2 is a transformer that was pretrained on the genomes of many species. In the frozen version, I only train a small logistic-regression layer on top of it. In the fine-tuned version, I update the whole model: 117 million parameters.
+:::
+
+## Data Split and Model Selection
+
 :::: {.content-grid}
-::: {.content-text}
-- Logistic Regression w/ different k-mer tokenizations
-- BiLSTM — w/ different tokenizations
-- DNABERT-2 w/ frozen embeddings
-- DNABERT-2 w/ fine-tuning
+::: {.content-text .smaller}
+**How we used the three splits**
+
+- **Train:** learn the model weights
+- **Validation:** choose the settings and stop training early
+- **Test:** report the final score only
+
+**Selection rule:** the highest validation MCC. One run per setting.
 :::
 ::: {.content-figure}
-::: {.figure-placeholder}
-Figure: model architecture diagram
-:::
+![Example: choosing the learning rate for fine-tuned DNABERT-2 (validation MCC)](img/easy_learning_rate.png){width="100%"}
 :::
 ::::
+
+::: {.notes}
+I used the three splits from the Dataset slide, like a student preparing for an exam. The training set is for studying: the model learns its weights there. The validation set is the practice exam: I use it for every decision, the settings and when to stop training. The test set is the final exam: it only gives the final score. For example, for fine-tuned DNABERT-2 I tried four learning rates and kept 3e-5, because it had the highest validation MCC. MCC is our score: 1 means perfect predictions and 0 means no better than random guessing. Dan will explain it in more detail in the next slides.
+:::
+
+## Hyperparameter Search
+
+| Model | Settings tried | Selected | Runs |
+|---|---|---|---|
+| Logistic regression | k = 3–6 · counts or TF-IDF · C = 0.01, 0.1, 1 | TF-IDF, k = 6, C = 0.01 | 24 |
+| BiLSTM | 4 tokenizers · learning rate 1e-3, 2e-3, 5e-4 · hidden size 128, 256 | single letters, 5e-4, 128 | 7 |
+| DNABERT-2 frozen | C = 0.01, 0.1, 1 | C = 0.01 | 3 |
+| DNABERT-2 fine-tuned | learning rate 2e-5, 3e-5, 5e-5, 8e-5 | 3e-5 | 4 |
+| **Total** | | | **38** |
+
+::: {.notes}
+This table shows every setting I tried: 38 runs in total. On the right are the selected values. For example, the BiLSTM works best with single letters and a learning rate of 5e-4, and DNABERT-2 with 3e-5. All these choices were made on the validation set, never on the test set. Now Dan will explain how we measure the results.
+:::
 
 ## Evaluation & Results {background-color="#033c5a" .divider}
 
@@ -331,17 +367,17 @@ $\text{MCC} = \frac{(\text{TP} \times \text{TN}) - (\text{FP} \times \text{FN})}
 
 ## Results
 
-:::: {.content-grid}
-::: {.content-text}
-- TODO: results table across models/tokenizations
-- TODO: key takeaways
+::: {.smaller}
+- **Fine-tuned DNABERT-2 performs best** (test MCC 0.88)
+- The **BiLSTM** is close (0.83) with far fewer parameters: 199,297 vs. 117 million
+- For the BiLSTM, **single-letter tokens work best**; larger tokens (6-mers, BPE) perform worse
 :::
-::: {.content-figure}
-::: {.figure-placeholder}
-Figure/table: results comparison
+
+![Test MCC. Left: the best configuration of each model. Right: the BiLSTM with its default settings (learning rate 1e-3), only the tokenizer changes.](img/easy_results.png){width="92%"}
+
+::: {.notes}
+Here are the final results on the test set. Fine-tuned DNABERT-2 performs best, with an MCC of 0.88. The BiLSTM is close, 0.83, with less than 200 thousand parameters, while DNABERT-2 has 117 million. On the right, I kept the BiLSTM with its default settings and only changed the tokenizer, so single letters show 0.82 here instead of 0.83. Single letters work best. Larger tokens, like 6-mers or BPE, perform worse.
 :::
-:::
-::::
 
 ## Interpretability
 
