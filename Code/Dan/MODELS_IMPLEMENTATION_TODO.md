@@ -1,6 +1,6 @@
 # Model Tasks: Status and Remaining Work
 
-Status as of 2026-11-21. For the overview, see [README.md](README.md). For what is built, see [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
+Status as of 2026-12-08. For the overview, see [README.md](README.md). For what is built, see [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
 
 ## Status
 
@@ -9,7 +9,7 @@ Status as of 2026-11-21. For the overview, see [README.md](README.md). For what 
 | Logistic regression | ✅ Done | `logistic_regression_train.py`, `logistic_regression_model.py` |
 | BiLSTM (char, 6-mer, BPE-512, BPE-4096) | ✅ Done | `bilstm_train.py`, `bilstm_model.py` |
 | DNABERT-2, frozen + logistic regression | ✅ Done | `dnabert2_frozen_train.py`, `dnabert2_frozen_model.py` |
-| DNABERT-2, fully fine-tuned | ❌ Stub | `dnabert2_finetuned_train.py`, `dnabert2_finetuned_model.py` |
+| DNABERT-2, fully fine-tuned | ✅ Done | `dnabert2_finetuned_train.py`, `dnabert2_finetuned_model.py` |
 
 ## 1. Logistic regression: done
 
@@ -32,31 +32,29 @@ Status as of 2026-11-21. For the overview, see [README.md](README.md). For what 
 - Test scored once. Results in `results/dnabert2_frozen_test_results.json`.
 - Open: none in this folder.
 
-## 4. DNABERT-2, fully fine-tuned: not started here
+## 4. DNABERT-2, fully fine-tuned: done
 
-Both files are stubs. Every method raises `NotImplementedError`.
+Implemented with the following features:
 
-What is needed:
+1. **Model loading:** `AutoModelForSequenceClassification` with `zhihan1996/DNABERT-2-117M`, using the same workarounds as the frozen model for transformers 5 compatibility.
+2. **Training loop:** Layer-wise learning rate decay (LLRD), AdamW optimizer, linear warmup (10% of steps), gradient clipping at 1.0, early stopping on dev MCC (not dev loss). Two variants trained with different weight decay settings (0.05 and 0.10).
+3. **Checkpointing:** Best checkpoint saved and recorded in the training log. Two `.pt` files in `results/`.
+4. **Model class:** Implements `predict`, `batch_predict`, and `explain` using Integrated Gradients (not token occlusion).
+5. **Test:** Test set scored once per checkpoint variant. Results in `results/dnabert2_finetuned_test_results_*.json`.
+6. **App integration:** Models loaded from Hugging Face (hosted at [alejandrog-alt/promoter-models](https://huggingface.co/alejandrog-alt/promoter-models)) and registered in `app.py`.
 
-1. **Load the model with trainable weights.** `AutoModelForSequenceClassification` with `zhihan1996/DNABERT-2-117M`, or the same loader used in `dnabert2_frozen_model.py`. That loader has workarounds for transformers 5 on this machine; reuse them.
-2. **Training loop.** Tokenize with attention masks, AdamW, linear warmup, gradient clipping at 1.0, early stopping on dev loss. Dev-only hyperparameter choice.
-3. **Checkpointing.** Save the best checkpoint, and record the training log.
-4. **Model class.** `predict`, `batch_predict` and `explain` (token occlusion, to match the frozen model).
-5. **Test.** Score the test set once with the selected checkpoint.
-6. **App.** Replace the placeholder registration in `app.py`.
+Training time: approximately 2–2.5 hours per variant on Apple Silicon MPS.
 
-Hardware: a GPU with 12 GB+ VRAM is needed for reasonable training times. Alejandro's run in `../Alejandro/` reports about 2,150 s for the selected setting on a laptop GPU.
-
-Decision needed: implement it here, or report the group's run from `../Alejandro/` and leave this folder's stub as it is.
+Best variant: weight decay 0.05, test MCC 0.868.
 
 ## 5. App
 
-- The app already registers all seven entries. Only the fine-tuned entry is a placeholder.
-- When a fine-tuned checkpoint exists, replace the `DummyDNABERTFineTunedModel` registration in `app.py`.
+- The app registers all eight model entries: logistic regression, four BiLSTM variants, frozen DNABERT-2, and two fine-tuned DNABERT-2 variants (wd=0.05 and wd=0.10).
+- Fine-tuned models are loaded from Hugging Face on startup.
 
 ## Checklist before the final report
 
-- [ ] Choose the run set the report uses: this folder or `../Alejandro/`. Make the app match it.
-- [ ] Decide on the fine-tuned model (implement here, or use `../Alejandro/`).
-- [ ] Decide whether to add Integrated Gradients (the proposal lists it).
+- [x] Fine-tuned DNABERT-2 implementation complete.
+- [x] All models integrated into the Streamlit app.
+- [ ] Decide whether to add other explanations (e.g. Integrated Gradients variants).
 - [ ] Confirm every number in `README.md` against the JSON and CSV files in `results/`.

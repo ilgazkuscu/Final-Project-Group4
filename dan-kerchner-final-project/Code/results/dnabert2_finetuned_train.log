@@ -1,0 +1,31 @@
+2026-11-27 12:28:32,134 - INFO - Device: mps
+2026-11-27 12:28:32,309 - INFO - Train: 47,231  Dev: 5,878  Test: 5,898
+2026-11-27 12:28:32,310 - INFO - Loading pretrained zhihan1996/DNABERT-2-117M ...
+2026-11-27 12:28:32,840 - INFO - HTTP Request: GET https://huggingface.co/api/models/zhihan1996/DNABERT-2-117M "HTTP/1.1 200 OK"
+2026-11-27 12:28:32,878 - INFO - HTTP Request: GET https://huggingface.co/api/models/zhihan1996/DNABERT-2-117M/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+2026-11-27 12:28:32,911 - INFO - HTTP Request: GET https://huggingface.co/api/models/zhihan1996/DNABERT-2-117M/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+2026-11-27 12:28:32,959 - INFO - HTTP Request: GET https://huggingface.co/api/models/zhihan1996/DNABERT-2-117M "HTTP/1.1 200 OK"
+W1127 12:28:33.930000 12362 ENV/lib/python3.12/site-packages/torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+2026-11-27 12:28:34,043 - INFO - HTTP Request: HEAD https://huggingface.co/zhihan1996/DNABERT-2-117M/resolve/main/bert_layers.py "HTTP/1.1 307 Temporary Redirect"
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+2026-11-27 12:28:34,044 - WARNING - Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+2026-11-27 12:28:34,056 - INFO - HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/zhihan1996/DNABERT-2-117M/7bce263b15377fc15361f52cfab88f8b586abda0/bert_layers.py?%2Fzhihan1996%2FDNABERT-2-117M%2Fresolve%2Fmain%2Fbert_layers.py=&etag=%22611b73d92807d1a22ad5790cda9e234db35827e8%22 "HTTP/1.1 200 OK"
+/Users/kerchner/.cache/huggingface/modules/transformers_modules/zhihan1996/DNABERT_hyphen_2_hyphen_117M/7bce263b15377fc15361f52cfab88f8b586abda0/bert_layers.py:126: UserWarning: Unable to import Triton; defaulting MosaicBERT attention implementation to pytorch (this will reduce throughput when using this model).
+  warnings.warn(
+2026-11-27 12:28:35,563 - INFO - HTTP Request: HEAD https://huggingface.co/zhihan1996/DNABERT-2-117M/resolve/main/pytorch_model.bin "HTTP/1.1 302 Found"
+2026-11-27 12:28:36,428 - INFO -   117,070,082 trainable parameters
+2026-11-27 12:28:37,746 - INFO -   Epochs 6  batch 16  lr 3e-05  warmup steps 1062/17712
+[transformers] `use_return_dict` is deprecated! Use `return_dict` instead!
+2026-11-27 13:03:02,284 - INFO -   epoch  1  train 0.2709  val 0.1998  val MCC 0.8625  (2065s)
+2026-11-27 13:40:34,833 - INFO -   epoch  2  train 0.1631  val 0.1955  val MCC 0.8752  (2252s)
+2026-11-28 19:44:45,598 - INFO -   epoch  3  train 0.1087  val 0.2108  val MCC 0.8763  (108250s)
+2026-11-28 20:23:16,893 - INFO -   epoch  4  train 0.0716  val 0.2713  val MCC 0.8776  (2311s)
+2026-11-28 20:23:16,898 - INFO -   early stopping
+2026-11-28 20:24:44,546 - INFO - Selected epoch 2, dev MCC 0.8823
+2026-11-28 20:26:11,699 - INFO - === Test set ===
+2026-11-28 20:26:11,700 - INFO -   MCC: 0.8657
+2026-11-28 20:26:11,700 - INFO -   ACCURACY: 0.9329
+2026-11-28 20:26:11,700 - INFO -   F1: 0.9330
+2026-11-28 20:26:11,700 - INFO -   ROC_AUC: 0.9824
+2026-11-28 20:26:11,700 - INFO -   TN=2745 FP=190 FN=206 TP=2757
+2026-11-28 20:26:11,712 - INFO - Saved checkpoint and results to results/

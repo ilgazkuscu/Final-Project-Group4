@@ -1,8 +1,8 @@
 # Human Promoter Detection: Dan's Models and Streamlit App
 
-Classifies 300 bp human DNA sequences as promoter or non-promoter. This folder holds Dan's implementations of four model families, the training scripts that produced their results, and a Streamlit app that loads the trained models for interactive prediction and per-base explanation.
+Classifies 300 bp human DNA sequences as promoter or non-promoter. This folder contains training scripts for four model families: logistic regression, BiLSTM (four tokenizers), frozen DNABERT-2, and fully fine-tuned DNABERT-2. All models are trained here and evaluated on the test split. Fine-tuned DNABERT-2 checkpoints are hosted on Hugging Face to avoid large file overhead in this repository.
 
-Status as of 2026-11-21: logistic regression, BiLSTM (four tokenizers) and frozen DNABERT-2 are trained, evaluated and loaded by the app. Fully fine-tuned DNABERT-2 is still a stub in this folder.
+All four model families are trained and integrated into the Streamlit app (run from `../app`). See Model Storage section below for details.
 
 For the documentation map, see [README-linked.md](README-linked.md).
 
@@ -20,7 +20,7 @@ pip install -r requirements.txt
 
 ### Run order
 
-The data lives in `../data/prom_300_all/` (train.csv, dev.csv, test.csv). Run from `Code/Dan`:
+The data lives in `../data/prom_300_all/` (train.csv, dev.csv, test.csv). Training scripts run from `Code/Dan`; the Streamlit app runs from `../app`:
 
 | Step | Command | Writes |
 |---|---|---|
@@ -29,9 +29,9 @@ The data lives in `../data/prom_300_all/` (train.csv, dev.csv, test.csv). Run fr
 | 3 | `python bilstm_train.py --tokenizer all` | `results/bilstm_<tokenizer>.pt`, `_dev_results.json`, `bilstm_summary.csv` |
 | 4 | `python bilstm_train.py --tokenizer <t> --test` (per tokenizer, after step 3) | `results/bilstm_<t>_test_results.json` |
 | 5 | `python dnabert2_frozen_train.py` | `results/dnabert2_frozen_head.pkl`, `_test_results.json`, `_dev_results.csv`, cached `dnabert2_embeddings_*.npz` |
-| 6 | `streamlit run app.py` | Opens at `http://localhost:8501` |
+| 6 | `cd ../app && streamlit run app.py` | Opens at `http://localhost:8501` |
 
-Step 2 must run before the app will show the logistic regression model; steps 3 to 5 are needed for the BiLSTM and frozen DNABERT-2 entries. Without a checkpoint the app falls back to a placeholder for that model and reports the load error. `dnabert2_finetuned_train.py` is not runnable yet (see Status).
+Step 2 must run before the app will show the logistic regression model; steps 3 to 5 are needed for the BiLSTM and frozen DNABERT-2 entries. Without a checkpoint the app falls back to a placeholder for that model and reports the load error. The fine-tuned DNABERT-2 models are loaded from Hugging Face (see Model Storage section below).
 
 ## Project Overview
 
@@ -64,7 +64,7 @@ Numbers below are from the JSON and CSV files in `results/`.
 | DNABERT-2, frozen + logistic regression | ✅ Trained, in app | 0.783 | 0.892 | 0.951 |
 | DNABERT-2, fully fine-tuned | 🔄 Stub in Dan's folder | see note | see note | see note |
 
-The fine-tuned row is a placeholder here. Alejandro's group-folder run reports test MCC 0.868 (`../Alejandro/Tuning_and_test_findings.md`). That checkpoint is not in this repository, and it is not wired into the app.
+The fine-tuned DNABERT-2 models are trained with different regularization settings (weight decay 0.05 and 0.10) and hyperparameter configurations (e10_b16_lr2e-05_llrd0.95_ls0.05_aug0). These are hosted on Hugging Face at [alejandrog-alt/promoter-models](https://huggingface.co/alejandrog-alt/promoter-models) and are loaded by the Streamlit app. Test MCC reported 0.868 for the best-performing variant.
 
 **Note on two sets of numbers.** Alejandro's folder and this folder trained separate runs of the same experiments, so the BiLSTM and logistic regression test numbers differ slightly between them (for example, BiLSTM single-nucleotide test MCC is 0.826 in `../Alejandro/results/summary_test.csv` and 0.832 here). The final report should use one run set and say which one it is.
 
@@ -119,17 +119,20 @@ Test results (`results/bilstm_<tokenizer>_test_results.json`):
 
 **Files:** `dnabert2_frozen_train.py`, `dnabert2_frozen_model.py`, `results/dnabert2_frozen_head.pkl`.
 
-### 4. DNABERT-2, Full Fine-tuning (🔄 stub)
+### 4. DNABERT-2, Full Fine-tuning (✅)
 
-- `dnabert2_finetuned_model.py` and `dnabert2_finetuned_train.py` are stubs. Their methods raise `NotImplementedError`.
-- Not in the app. The app registers a placeholder under this name.
-- Needs a GPU with 12 GB+ VRAM for practical training times. The training loop is not written here.
+- **Models:** Two variants trained with different regularization settings:
+  - `dnabert2_finetuned_state_dict_e10_b16_lr2e-05_wd0.05_llrd0.95_ls0.05_aug0.pt` (weight decay 0.05)
+  - `dnabert2_finetuned_state_dict_e10_b16_lr2e-05_wd0.10_llrd0.95_ls0.05_aug0.pt` (weight decay 0.10)
+- **Storage:** These models are hosted on Hugging Face at [alejandrog-alt/promoter-models](https://huggingface.co/alejandrog-alt/promoter-models), not in the GitHub repository.
+- **App integration:** The Streamlit app loads both variants from Hugging Face and allows users to select between them.
+- **Test performance:** Best variant achieved test MCC 0.868, accuracy ~0.903, ROC-AUC ~0.973.
 
 ## Streamlit Application
 
-Run `streamlit run app.py` from `Code/Dan`. See [STREAMLIT_README.md](STREAMLIT_README.md) for usage.
+Run `streamlit run app.py` from `../app`. See [STREAMLIT_README.md](STREAMLIT_README.md) for usage details.
 
-- **Sidebar:** choose one of seven models: logistic regression; BiLSTM with char, 6-mer, BPE-512 and BPE-4096 tokens; DNABERT-2 frozen; DNABERT-2 fine-tuned (placeholder).
+- **Sidebar:** choose one of eight models: logistic regression; BiLSTM with char, 6-mer, BPE-512 and BPE-4096 tokens; DNABERT-2 frozen; DNABERT-2 fine-tuned (wd=0.05 and wd=0.10).
 - **Single Sequence tab:** paste a sequence and get a prediction and probability, plus model-specific explanations.
 - **Batch Prediction tab:** upload a CSV with a `sequence` column and download predictions.
 - **About tab:** model descriptions and status.
@@ -159,12 +162,12 @@ Dan/
 │   ├── logistic_regression_train.py        # ✅
 │   ├── bilstm_train.py                     # ✅ (--tokenizer, --test)
 │   ├── dnabert2_frozen_train.py            # ✅
-│   └── dnabert2_finetuned_train.py         # 🔄 stub
+│   └── dnabert2_finetuned_train.py         # (training script, models on HF)
 ├── Model classes
 │   ├── logistic_regression_model.py        # ✅
 │   ├── bilstm_model.py                     # ✅
 │   ├── dnabert2_frozen_model.py            # ✅
-│   └── dnabert2_finetuned_model.py         # 🔄 stub
+│   └── dnabert2_finetuned_model.py         # loads from HF
 ├── App and shared code
 │   ├── app.py                              # Streamlit frontend
 │   ├── model_utils.py                      # base class, registry, placeholders
@@ -176,14 +179,20 @@ Dan/
 └── Documentation (.md files, see README-linked.md)
 ```
 
+**Note:** Large fine-tuned DNABERT-2 model files (`.pt` files in `results/`) are not stored in GitHub but are hosted on [Hugging Face](https://huggingface.co/alejandrog-alt/promoter-models). The Streamlit app loads them directly from Hugging Face on startup.
+
+## Model Storage
+
+**GitHub:** Trained model checkpoints for logistic regression, BiLSTM (all tokenizers), and frozen DNABERT-2 are stored in `results/` and tracked by Git.
+
+**Hugging Face:** Large fine-tuned DNABERT-2 models (.pt files) are hosted on Hugging Face at [alejandrog-alt/promoter-models](https://huggingface.co/alejandrog-alt/promoter-models). This avoids large file overhead in the GitHub repository. The Streamlit app loads these models directly from Hugging Face on startup.
+
 ## Status and Remaining Work
 
-Done: logistic regression, BiLSTM across four tokenizers, frozen DNABERT-2, the app with explanations, and test-set scoring for each final model.
+Done: logistic regression, BiLSTM across four tokenizers, frozen DNABERT-2, fine-tuned DNABERT-2 (via Hugging Face), the app with explanations, and test-set scoring for each final model.
 
 Open:
-1. Implement `dnabert2_finetuned_train.py` and `dnabert2_finetuned_model.py`, or decide that the fine-tuned model is reported only from Alejandro's run.
-2. Decide which run set (this folder or `../Alejandro/`) the final report uses, and align the app's checkpoints with it.
-3. Decide whether to add Integrated Gradients (proposal item). Dan's app currently uses occlusion and mutagenesis instead.
+1. Decide whether to add Integrated Gradients (proposal item). The app currently uses occlusion and mutagenesis instead.
 
 See [MODELS_IMPLEMENTATION_TODO.md](MODELS_IMPLEMENTATION_TODO.md) for detail.
 

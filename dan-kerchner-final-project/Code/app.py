@@ -1,0 +1,549 @@
+"""Streamlit app for human promoter detection with multiple model support."""
+
+import streamlit as st
+from pathlib import Path
+import pandas as pd
+import json
+
+from logistic_regression_model import LogisticRegressionModel
+from bilstm_model import BiLSTMModel
+from dnabert2_frozen_model import DNABERT2FrozenModel
+from dnabert2_finetuned_model import DNABERT2FineTunedModel
+from model_utils import (
+    load_model,
+    DummyLogisticRegressionModel,
+    DummyBiLSTMModel,
+    DummyDNABERTFrozenModel,
+    DummyDNABERTFineTunedModel,
+    ModelRegistry,
+)
+
+RESULTS_DIR = Path(__file__).parent / "results"
+ALEJANDRO_MODELS_DIR = Path(__file__).parent.parent / "Alejandro" / "models"
+
+# BiLSTM checkpoints (one per tokenizer), in dropdown order
+BILSTM_LABELS = {
+    "char": "Dan: BiLSTM (char tokens)",
+    "kmer": "Dan: BiLSTM (6-mer tokens)",
+    "bpe512": "Dan: BiLSTM (BPE-512 tokens)",
+    "bpe4096": "Dan: BiLSTM (BPE-4096 tokens)",
+}
+
+
+st.set_page_config(page_title="Promoter Detector", layout="wide")
+
+st.title("🧬 Human Promoter Detection")
+st.markdown(
+    "Identify human DNA promoter sequences using multiple machine learning models."
+)
+
+
+# Initialize model registry
+@st.cache_resource
+def initialize_models():
+    """Initialize and return (model registry, list of load errors)."""
+    registry = ModelRegistry()
+    load_errors = []
+
+    # Load or create placeholder for logistic regression model
+    model_path = RESULTS_DIR / "logistic_regression_model.pkl"
+    if model_path.exists():
+        clf, vectorizer, k = load_model(str(model_path))
+        lr_model = LogisticRegressionModel(clf, vectorizer, k)
+        registry.register("Dan: Logistic Regression (k-mer TF-IDF)", lr_model)
+    else:
+        # Register placeholder until trained model is available
+        registry.register("Dan: Logistic Regression (k-mer TF-IDF)", DummyLogisticRegressionModel())
+
+    # BiLSTM: one checkpoint per tokenizer (char is the best on dev and test)
+    for kind, label in BILSTM_LABELS.items():
+        try:
+            registry.register(label, BiLSTMModel(str(RESULTS_DIR / f"bilstm_{kind}.pt")))
+        except Exception as e:
+            load_errors.append(f"{label}: {e}")
+            registry.register(label, DummyBiLSTMModel())
+
+    # DNABERT-2 frozen: pretrained model from the Hugging Face cache + saved LR head
+    try:
+        registry.register("Dan: DNABERT-2 (Frozen Embeddings)",
+                          DNABERT2FrozenModel(str(RESULTS_DIR / "dnabert2_frozen_head.pkl")))
+    except Exception as e:
+        load_errors.append(f"DNABERT-2 (frozen): {e}")
+        registry.register("Dan: DNABERT-2 (Frozen Embeddings)", DummyDNABERTFrozenModel())
+
+    # DNABERT-2 fine-tuned: pretrained architecture from the Hugging Face cache + fine-tuned state dict
+    try:
+        registry.register("Dan: DNABERT-2 (Fine-tuned)",
+                          DNABERT2FineTunedModel(str(RESULTS_DIR / "dnabert2_finetuned_state_dict.pt")))
+    except Exception as e:
+        load_errors.append(f"DNABERT-2 (fine-tuned): {e}")
+        registry.register("Dan: DNABERT-2 (Fine-tuned)", DummyDNABERTFineTunedModel())
+
+    # Alejandro's DNABERT-2 fine-tuned checkpoint (lr=2e-5)
+    try:
+        registry.register("Alejandro: DNABERT-2 (Fine-tuned, lr=2e-5)",
+                          DNABERT2FineTunedModel(str(ALEJANDRO_MODELS_DIR / "dnabert2_finetuned_lr2e-5.pt")))
+    except Exception as e:
+        load_errors.append(f"Alejandro DNABERT-2 (fine-tuned, lr=2e-5): {e}")
+        registry.register("Alejandro: DNABERT-2 (Fine-tuned, lr=2e-5)", DummyDNABERTFineTunedModel())
+
+    return registry, load_errors
+
+
+@st.cache_data
+def load_results(filename: str):
+    """Load a saved results JSON from results/, or None if it doesn't exist."""
+    results_path = RESULTS_DIR / filename
+    if results_path.exists():
+        with open(results_path) as f:
+            return json.load(f)
+    return None
+
+
+def show_base_attribution(model, sequence: str):
+    """Per-base importance as a chart and a table. Works for any model with explain()."""
+    if isinstance(model, DNABERT2FrozenModel):
+        method = st.radio(
+            "Attribution method",
+            ["occlusion", "gradient"],
+            format_func=lambda m: ("Token occlusion" if m == "occlusion"
+                                   else "Gradient x input (experimental)"),
+            horizontal=True,
+            key="dnabert_attr_method",
+        )
+        if method == "gradient":
+            st.warning(
+                "Experimental: on validation this method did not track the model's behavior. "
+                "Bases it ranks highest were less influential than random bases. "
+                "Use token occlusion for explanations."
+            )
+            spinner = "Computing base importance (gradient x input)..."
+            title = "🔍 Base Importance (Gradient x Input, experimental)"
+            method_text = (
+                "**Method:** the promoter logit is backpropagated to DNABERT-2's input embeddings, "
+                "and each embedding is multiplied by its gradient. DNABERT-2 tokens span several "
+                "bases, so each token's score is split evenly across its bases."
+            )
+        else:
+            spinner = "Computing base importance (token occlusion)..."
+            title = "🔍 Base Importance (Token Occlusion)"
+            method_text = (
+                "**Method:** each DNABERT-2 token is removed in turn (masked out of attention and "
+                "pooling), and the change in the promoter logit is recorded. A token's score is "
+                "split evenly across the bases it spans."
+            )
+        with st.spinner(spinner):
+            exp = model.explain(sequence, method=method)
+    elif isinstance(model, DNABERT2FineTunedModel):
+        spinner = "Computing base importance (Integrated Gradients)..."
+        title = "🔍 Base Importance (Integrated Gradients)"
+        method_text = (
+            "**Method:** [Integrated Gradients](https://arxiv.org/abs/1703.01365) attributes the "
+            "promoter margin (promoter logit minus non-promoter logit) to each input token, by "
+            "averaging gradients along a straight-line path from an all-[PAD] baseline to the "
+            "input's token embeddings. DNABERT-2 tokens span several bases, so each token's score "
+            "is split evenly across its bases."
+        )
+        with st.spinner(spinner):
+            exp = model.explain(sequence)
+    else:
+        spinner = "Computing base importance (in-silico mutagenesis)..."
+        title = "🔍 Base Importance (In-Silico Mutagenesis)"
+        method_text = (
+            "**Method:** each base is replaced in turn with each of the other three bases, and the "
+            "change in the promoter logit is recorded. A base's importance is the average change "
+            "across its three alternatives."
+        )
+        with st.spinner(spinner):
+            exp = model.explain(sequence)
+    eff = exp["per_base"]
+
+    st.subheader(title)
+    st.markdown(
+        method_text + "\n\n"
+        "Positive values support PROMOTER; negative values oppose it. Units are logits."
+    )
+    chart_df = pd.DataFrame({"importance": eff},
+                            index=pd.RangeIndex(1, len(eff) + 1, name="position"))
+    st.bar_chart(chart_df)
+
+    top = sorted(range(len(eff)), key=lambda i: -abs(eff[i]))[:15]
+    table = pd.DataFrame([{
+        "position": i + 1,
+        "base": sequence[i],
+        "importance": float(eff[i]),
+        "direction": "supports" if eff[i] > 0 else "opposes",
+    } for i in top])
+    st.markdown("**Most influential bases:**")
+    st.dataframe(table.round(4), hide_index=True)
+
+    if len(sequence) > exp["covered"]:
+        st.caption(f"Only the first {exp['covered']} bases are scanned.")
+
+
+def show_test_metrics(metrics: dict):
+    """Show the scalar test metrics (skips the confusion matrix)."""
+    for metric, value in metrics.items():
+        if isinstance(value, float):
+            st.metric(metric.upper(), f"{value:.4f}")
+
+
+# Load models and results
+registry, load_errors = initialize_models()
+test_results = load_results("logistic_regression_test_results.json")
+dnabert_test_results = load_results("dnabert2_frozen_test_results.json")
+dnabert_finetuned_test_results = load_results("dnabert2_finetuned_test_results.json")
+
+if not registry.list_models():
+    st.error("No models available. Please run logistic_regression_train.py first.")
+    st.stop()
+
+# Sidebar with model selection
+with st.sidebar:
+    st.header("Model Selection")
+
+    selected_model_name = st.selectbox(
+        "Choose a model:",
+        options=registry.list_models(),
+        help="Select which model to use for predictions.",
+    )
+
+    selected_model = registry.get(selected_model_name)
+
+    st.divider()
+    st.header("Model Information")
+    st.write(f"**Model:** {selected_model_name}")
+
+    for err in load_errors:
+        st.warning(f"Could not load {err}")
+
+    # Show model-specific info
+    if isinstance(selected_model, LogisticRegressionModel):
+        # Handle both single k and combined k-mers
+        if selected_model.is_combined:
+            k_text = ", ".join(str(k) for k in selected_model.k_values)
+            n_features = sum(len(v.vocabulary_) for v in selected_model.vectorizers)
+            st.write(f"**Feature set:** combined k-mers, k = {k_text}")
+            st.write(f"**TF-IDF features:** {n_features:,}")
+        else:
+            st.write(f"**K-mer size:** {selected_model.k_values[0]}")
+        st.write("**Status:** ✅ Implemented and trained")
+        if test_results:
+            st.write(f"**Best config (dev):** {test_results['best_config']}")
+            st.subheader("Test Set Metrics")
+            show_test_metrics(test_results["test_metrics"])
+    elif isinstance(selected_model, (BiLSTMModel, DNABERT2FrozenModel, DNABERT2FineTunedModel)):
+        st.write("**Status:** ✅ Implemented and loaded")
+        if isinstance(selected_model, BiLSTMModel):
+            st.write(f"**Tokenizer:** {selected_model.tokenizer.kind}")
+            test = load_results(f"bilstm_{selected_model.tokenizer.kind}_test_results.json")
+        elif isinstance(selected_model, DNABERT2FrozenModel):
+            st.write(f"**Pooling:** {selected_model.pooling}")
+            test = dnabert_test_results
+        else:
+            st.write("**Training:** all parameters fine-tuned (transformer + classification head)")
+            test = dnabert_finetuned_test_results
+        if test:
+            st.subheader("Test Set Metrics")
+            show_test_metrics(test["test_metrics"])
+    else:
+        st.write("**Status:** 🔄 Placeholder (under development)")
+        st.info(
+            "This model is not yet implemented. It will return random predictions "
+            "for demonstration purposes."
+        )
+
+
+# Main tabs
+tab1, tab2, tab3 = st.tabs(["Single Sequence", "Batch Prediction", "About"])
+
+# ── Tab 1: Single Sequence Prediction ──────────────────────────────────────
+MIN_SEQ_LEN = 3  # shortest sequence accepted for prediction
+
+with tab1:
+    st.header("Single Sequence Prediction")
+
+    col1, col2 = st.columns([2, 1])
+
+    with col1:
+        # Use text_area for multi-line display
+        sequence_input = st.text_area(
+            "Enter a DNA sequence (300 bp recommended):",
+            placeholder="ATCGATCG...",
+            height=150,
+            help="Paste a DNA sequence. Press Tab or click elsewhere to update the preview. Expected length: 300 bp for optimal performance.",
+            key="sequence_textarea",
+        )
+
+        # Clean the input (handles newlines and spaces from pasted sequences)
+        sequence_input = sequence_input.upper().replace(" ", "").replace("\n", "")
+
+    with col2:
+        st.write("")  # spacing
+        st.metric("Sequence Length", len(sequence_input))
+
+    # Predict is always enabled; the input is checked when the button is pressed.
+    if st.button("🔍 Predict", use_container_width=True):
+        if len(sequence_input) < MIN_SEQ_LEN:
+            st.session_state["analysis"] = None
+            st.error(
+                f"Please enter a DNA sequence of at least {MIN_SEQ_LEN} bp "
+                f"(currently {len(sequence_input)} bp)."
+            )
+        elif any(c not in "ACGT" for c in sequence_input):
+            st.session_state["analysis"] = None
+            st.error("The sequence can only contain the bases A, C, G and T.")
+        else:
+            st.session_state["analysis"] = (selected_model_name, sequence_input)
+
+    # Results are kept for the model and sequence that were last submitted, so they
+    # survive reruns such as changing the attribution method.
+    if st.session_state.get("analysis") == (selected_model_name, sequence_input):
+        # Get prediction
+        if selected_model.supports_features:
+            result = selected_model.predict_with_features(sequence_input, top_n=15)
+        else:
+            result = selected_model.predict(sequence_input)
+
+        # Display prediction
+        col1, col2, col3 = st.columns(3)
+        with col1:
+            pred_text = "✅ PROMOTER" if result["prediction"] == 1 else "❌ NOT PROMOTER"
+            st.metric("Prediction", pred_text)
+
+        with col2:
+            confidence = (
+                result["probability"]
+                if result["prediction"] == 1
+                else 1 - result["probability"]
+            )
+            st.metric("Confidence", f"{confidence*100:.1f}%")
+
+        with col3:
+            if selected_model.supports_features:
+                st.metric(
+                    "Features Found",
+                    result.get("total_features_present", 0),
+                )
+            else:
+                is_real = isinstance(selected_model, (BiLSTMModel, DNABERT2FrozenModel, DNABERT2FineTunedModel))
+                st.metric("Model", "Trained" if is_real else "Placeholder")
+
+        # Display contributing features (if available)
+        if selected_model.supports_features and result.get("top_contributing"):
+            st.subheader("🔍 Top Contributing K-mers")
+            st.markdown(
+                "**Method:** each k-mer in the sequence gets a contribution equal to its TF-IDF "
+                "weight multiplied by the logistic regression coefficient learned for it. "
+                "The contributions are added to the model's score, so the largest ones have the "
+                "most influence on the prediction.\n\n"
+                "Positive contributions support PROMOTER; negative ones oppose it."
+            )
+
+            # Split into supporting and opposing
+            supporting = [x for x in result["top_contributing"] if x["direction"] == "supports"]
+            opposing = [x for x in result["top_contributing"] if x["direction"] == "opposes"]
+
+            if supporting:
+                st.markdown("**K-mers Supporting Promoter:**")
+                support_df = pd.DataFrame(supporting)
+                st.dataframe(
+                    support_df[["kmer", "tfidf", "coef", "contribution"]].round(4),
+                    use_container_width=True,
+                    hide_index=True,
+                )
+
+            if opposing:
+                st.markdown("**K-mers Opposing Promoter:**")
+                oppose_df = pd.DataFrame(opposing)
+                st.dataframe(
+                    oppose_df[["kmer", "tfidf", "coef", "contribution"]].round(4),
+                    use_container_width=True,
+                    hide_index=True,
+                )
+
+            # Explanation
+            st.info(
+                "**Column Explanations:**\n"
+                "- **kmer**: The k-mer sequence found in your input\n"
+                "- **tfidf**: Term frequency-inverse document frequency score (0-1)\n"
+                "- **coef**: Logistic regression coefficient (higher = more promoter-like)\n"
+                "- **contribution**: tfidf × coef (actual impact on prediction)"
+            )
+        elif isinstance(selected_model, (BiLSTMModel, DNABERT2FrozenModel, DNABERT2FineTunedModel)):
+            show_base_attribution(selected_model, sequence_input)
+        elif not selected_model.supports_features:
+            st.info(
+                "ℹ️ This model does not provide feature importance analysis yet. "
+                "Select the Logistic Regression model for detailed k-mer contributions."
+            )
+
+
+# ── Tab 2: Batch Prediction ────────────────────────────────────────────────
+with tab2:
+    st.header("Batch Prediction")
+    st.write("Upload a CSV file with a 'sequence' column to predict multiple sequences at once.")
+
+    uploaded_file = st.file_uploader("Upload CSV file", type=["csv"])
+
+    if uploaded_file is not None:
+        try:
+            df = pd.read_csv(uploaded_file)
+
+            if "sequence" not in df.columns:
+                st.error("CSV must contain a 'sequence' column")
+            else:
+                st.write(f"Loaded {len(df)} sequences")
+
+                if st.button("🔍 Predict All", use_container_width=True):
+                    # Clean sequences
+                    sequences = (
+                        df["sequence"]
+                        .astype(str)
+                        .str.upper()
+                        .str.replace(" ", "")
+                        .str.replace("\n", "")
+                        .tolist()
+                    )
+
+                    # Validate
+                    valid = [s for s in sequences if len(s) >= 3 and all(c in "ACGT" for c in s)]
+                    invalid_count = len(sequences) - len(valid)
+
+                    if invalid_count > 0:
+                        st.warning(
+                            f"Skipping {invalid_count} sequences (too short or invalid characters)"
+                        )
+
+                    # Predict
+                    results_df = selected_model.batch_predict(valid)
+
+                    # Display results
+                    st.subheader("Results")
+                    st.dataframe(
+                        results_df.assign(
+                            prediction=results_df["prediction"].map(
+                                {1: "Promoter", 0: "Not Promoter"}
+                            ),
+                            confidence=results_df["probability"].apply(
+                                lambda p: f"{max(p, 1-p)*100:.1f}%"
+                            ),
+                        )[["sequence", "prediction", "confidence"]],
+                        use_container_width=True,
+                        hide_index=True,
+                    )
+
+                    # Download results
+                    csv = results_df.to_csv(index=False)
+                    st.download_button(
+                        "📥 Download Results as CSV",
+                        csv,
+                        "predictions.csv",
+                        "text/csv",
+                    )
+        except Exception as e:
+            st.error(f"Error reading file: {e}")
+
+
+# ── Tab 3: About ──────────────────────────────────────────────────────────
+with tab3:
+    st.header("About These Models")
+
+    st.markdown("""
+    ## Project Overview
+    This project compares multiple machine learning approaches for human promoter detection.
+    We test different tokenization strategies and model architectures to identify which
+    combination best captures promoter signals.
+
+    ### Available Models
+    """)
+
+    # Logistic Regression
+    st.subheader("1. Logistic Regression (k-mer TF-IDF)")
+    st.markdown("""
+    **Status:** ✅ Implemented and trained
+
+    **How it works:**
+    - Extracts overlapping k-mers from DNA sequences for each k ∈ {3,4,5,6,7}
+    - Applies TF-IDF weighting to each k-mer (rare k-mers get higher weight)
+    - Combines the k-mer features from all five k values into one feature set
+    - Trains logistic regression on these features
+    - Provides interpretable feature importance via k-mer coefficients
+
+    **Advantages:**
+    - Fast inference
+    - Fully interpretable (see which k-mers drive predictions)
+    - Small model size
+    - Baseline for comparison
+    """)
+
+    # BiLSTM
+    st.subheader("2. BiLSTM with Learned Embeddings")
+    st.markdown("""
+    **Status:** ✅ Implemented (all four tokenizer variants are loaded in this app)
+
+    **How it works:**
+    - Learns an embedding for each token from the training data
+    - Uses a bidirectional LSTM to capture sequence context
+    - Compares four tokenizers: single nucleotides, overlapping 6-mers, and BPE with 512 or 4,096 tokens
+    """)
+
+    # DNABERT-2 Frozen
+    st.subheader("3. DNABERT-2 (Frozen Embeddings)")
+    st.markdown("""
+    **Status:** ✅ Implemented and loaded
+
+    **How it works:**
+    - Uses the pre-trained DNABERT-2 model (117M parameters) as a fixed feature extractor
+    - Mean-pools the final hidden states into one 768-dimensional vector per sequence
+    - Trains a logistic regression head on those vectors; the DNABERT-2 weights are never updated
+
+    **Rationale:**
+    - Transfer learning from a model trained on genomic data
+    - Lower training cost (frozen embeddings)
+    - Tests whether pre-trained representations help
+    """)
+
+    # DNABERT-2 Fine-tuned
+    st.subheader("4. DNABERT-2 (Fine-tuned)")
+    st.markdown("""
+    **Status:** 🔄 Placeholder (under development)
+
+    **Planned approach:**
+    - Uses pre-trained DNABERT-2 model
+    - Fine-tunes all parameters on promoter task
+    - Fully customized for this specific task
+
+    **Expected improvements:**
+    - Better performance than frozen embeddings
+    - Higher training cost and inference latency
+    """)
+
+    # Interpretability
+    st.subheader("5. Interpretability Analysis")
+    st.markdown("""
+    **Status:** ✅ Implemented for the BiLSTM models (in-silico mutagenesis); 🔄 not yet for DNABERT-2
+
+    **How it works (BiLSTM):**
+    - Mutates each base in turn to each of the other three bases
+    - Records how much the promoter logit changes for each mutation
+    - Shows the average effect per position, so each base's contribution to the prediction is visible
+    """)
+
+    # Metrics
+    if test_results:
+        st.subheader("Logistic Regression Performance (Test Set)")
+        st.markdown(f"""
+        **Best Configuration:** {test_results['best_config']}
+
+        - **MCC (Matthew's Correlation Coefficient):** {test_results['test_metrics']['mcc']:.4f}
+        - **Accuracy:** {test_results['test_metrics']['accuracy']:.4f}
+        - **F1 Score:** {test_results['test_metrics']['f1']:.4f}
+        - **ROC-AUC:** {test_results['test_metrics']['roc_auc']:.4f}
+
+        **Confusion Matrix (Test Set):**
+        |  | Predicted Negative | Predicted Positive |
+        |---|---|---|
+        | **Actually Negative** | {test_results['confusion_matrix'][0][0]} | {test_results['confusion_matrix'][0][1]} |
+        | **Actually Positive** | {test_results['confusion_matrix'][1][0]} | {test_results['confusion_matrix'][1][1]} |
+        """)
