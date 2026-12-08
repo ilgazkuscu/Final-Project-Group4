@@ -18,7 +18,7 @@ Dan built the repository structure, the data cleaning, the report and slides in 
 
 My part sits before and beside those models:
 
-1. **Exploratory data analysis** (`step1_eda.ipynb`): what the data is, how the non-promoters were made, and what that means for every score we report.
+1. **Exploratory data analysis and data quality audit** (`step1_eda.ipynb`, `step4_data_quality.py`): where the data comes from, how the non-promoters were made, whether the classes are balanced, and whether simple features like entropy are shortcuts.
 2. **Logistic regression baseline** (`step2_logreg.ipynb`): k-mer counts and TF-IDF, k = 3 to 6.
 3. **Order models** (`step2b_order_models.ipynb`): a shuffle control, Markov chains, and AR models, to measure how much of the signal is letter order and not letter percentages.
 4. **BiGRU with attention** (`step3_gru_attention.ipynb`): a small recurrent model with attention pooling and a reverse-complement training run.
@@ -44,13 +44,19 @@ Each split is balanced and every sequence has exactly 300 letters. Promoters are
 
 The main finding is how the non-promoters were built. About 90% of them share exactly 8 of 20 fifteen-letter blocks with one real promoter, at the same positions, and the other 12 blocks are uniform random letters. The last block (positions 286 to 300) is always kept. The remaining 10% look like real genomic fragments, and 13% of those have a TATA box at exactly position 219.
 
-So the task is closer to "real promoter vs a promoter that is 60% random letters" than "promoter vs ordinary human DNA". Part of any model's score is randomness detection: trinucleotide entropy alone reaches dev ROC-AUC 0.91. I also found that most test non-promoters were built from train promoters, which the group report discusses as leakage.
+So the task is closer to "real promoter vs a promoter that is 60% random letters" than "promoter vs ordinary human DNA". I also found that most test non-promoters were built from train promoters, which the group report discusses as leakage.
 
-## 3.2 Logistic regression
+## 3.2 Data quality audit
+
+I traced the data to its source. The positives are EPDnew promoters (Dreos et al., 2013) cut from -249 to +50 around the start site. The DNABERT-2 paper describes the negatives only as "randomly substituted sequences" (Zhou et al., 2024). The recipe matches DeePromoter (Oubounyt et al., 2019): split a promoter into 20 pieces, replace 12 at random, keep 8 in place. DeePromoter built these negatives on purpose to be hard.
+
+On Dan's cleaned data I then checked three things: class balance per split and per negative recipe, whether entropy is a safe feature, and how the baseline model does on each kind of negative. For each negative, I found the promoter that shares the most 15-letter blocks at the same positions.
+
+## 3.3 Logistic regression
 
 I trained 24 models (counts and TF-IDF, k = 3 to 6, C in 0.01, 0.1, 1) and chose on dev. The best was TF-IDF with k = 6 and C = 1. Its strongest promoter k-mers are ETS-like (`GGAAGT`, `CGGAAG`) and CCAAT-box k-mers. Its strongest non-promoter k-mers put `CG` next to `TA` (`TATACG`), which real DNA avoids, so they come from the random filler.
 
-## 3.3 Order models
+## 3.4 Order models
 
 **Shuffle control.** I shuffled the letters inside every sequence, which keeps the letter percentages and destroys the order, then trained the same k-mer logistic regression on real and shuffled data.
 
@@ -58,17 +64,33 @@ I trained 24 models (counts and TF-IDF, k = 3 to 6, C in 0.01, 0.1, 1) and chose
 
 **AR(p) models** on numeric encodings of the letters (for example G and C = 1, A and T = 0), with the fitted coefficients as features for a logistic regression.
 
-## 3.4 BiGRU with attention
+## 3.5 BiGRU with attention
 
 Single-letter tokens, embedding 64, hidden 128, learning rate 0.001, batch 64, early stopping on dev loss. These are the same sizes as Alejandro's BiLSTM so the two compare fairly. I ran three versions: mean pooling, attention pooling, and attention pooling with reverse-complement training (each training sequence is flipped to its reverse complement with probability 0.5). I trained on a Colab T4 GPU.
 
-## 3.5 Reproducibility check
+## 3.6 Reproducibility check
 
 I cloned `main` fresh on Colab and ran every training script in `--quick` mode, plus the Streamlit app in test mode. Ten of twelve steps passed. Dan's two DNABERT-2 scripts failed with `dot() got an unexpected keyword argument 'trans_b'`, because Colab ships with the `triton` package. After `pip uninstall -y triton` both ran.
 
 # 4. Results
 
-## 4.1 How much is order?
+## 4.1 Data quality
+
+The labels are balanced (49.6% to 50.2% promoters in every split), so class imbalance does not distort MCC. The imbalance hides inside the negative class:
+
+| Split | Promoters | Hybrid negatives | No-parent negatives |
+|---|---|---|---|
+| Train | 23,586 | 21,242 | 2,403 |
+| Dev | 2,913 | 2,665 | 300 |
+| Test | 2,963 | 2,625 | 310 |
+
+26,532 negatives share exactly 8 of 20 blocks with one promoter, and 2,907 share none. Almost none fall in between, so the recipe is exact. 2,091 of the 2,625 test hybrids were built from a train promoter.
+
+**Entropy is a shortcut.** A one-feature logistic regression on trinucleotide entropy reaches test MCC 0.639 (ROC-AUC 0.900). It works because the hybrids are 60% random letters (mean entropy 5.77 bits vs 5.45 for promoters). On promoters vs the no-parent negatives only, its ROC-AUC drops to 0.603. Entropy measures "was this sequence randomized", not "is this a promoter".
+
+**The baseline on each kind of negative.** The TF-IDF 6-mer logistic regression (test MCC 0.758) gets 94.8% of hybrid negatives right but only 28.7% of no-parent negatives. On a balanced re-score of promoters vs no-parent negatives (310 each), its MCC is 0.204.
+
+## 4.2 How much is order?
 
 | k | Dev MCC, real order | Dev MCC, letters shuffled |
 |---|---|---|
@@ -86,7 +108,7 @@ Letter percentages are worth about 0.33 to 0.39 MCC. Everything above that is or
 
 Each extra letter of context helps up to order 6, then the chain overfits. The best AR model (GC encoding, p = 1, with mean and variance terms) reached dev MCC 0.586. Turning four letters into one number throws information away.
 
-## 4.2 Models
+## 4.3 Models
 
 | Model | Dev MCC | Test MCC | Weights |
 |---|---|---|---|
@@ -100,7 +122,7 @@ Each extra letter of context helps up to order 6, then the chain overfits. The b
 
 The BiGRU with attention ties the BiLSTM with 25% fewer weights. The 0.003 test gap is too small to call a win with one run each. It does not reach DNABERT-2.
 
-## 4.3 Strand check
+## 4.4 Strand check
 
 | Model | Dev MCC, forward strand | Dev MCC, reverse complement |
 |---|---|---|
@@ -110,13 +132,13 @@ The BiGRU with attention ties the BiLSTM with 25% fewer weights. The 0.003 test 
 
 Reverse-complement training did not raise the benchmark score. Every sequence in this dataset points the same way, so the benchmark never rewards it. But models trained on one strand drop to about 0.72 when the input is flipped, and the RC-trained model holds 0.84 on both.
 
-## 4.4 Where the attention looks
+## 4.5 Where the attention looks
 
 For promoters, the mean attention weight peaks at position 249. The transcription start site is position 250, where the EDA found the strongest positional signal (the Inr motif at 248 to 250). The model was never told where the start site is.
 
 # 5. Summary and conclusions
 
-1. The benchmark's non-promoters are mostly promoters with 60% of their letters randomized. Every score in the project should be read with that in mind.
+1. The labels are balanced, but the negatives are 90% randomized promoters (the DeePromoter recipe) and 10% other DNA. Entropy alone reaches 0.64 test MCC, and the baseline drops to 0.20 MCC on the real-DNA negatives. Headline scores mostly measure randomness detection, and the real-DNA subset should be reported separately.
 2. Letter order carries most of the signal. Shuffling the letters cuts a 6-mer model from 0.77 to 0.36 dev MCC.
 3. A Markov chain, a model from the classical part of the course, reaches 0.74 with no training loop.
 4. A BiGRU with attention matches the team's BiLSTM with fewer weights and gives an interpretable attention plot that lands on the start site.
@@ -124,13 +146,13 @@ For promoters, the mean attention weight peaks at position 249. The transcriptio
 
 What I learned: check how a benchmark was built before trusting its scores, and add one control (shuffling, strand flipping) for every claim.
 
-Next steps: several seeds per model, test scores for the Markov chain, and a test on real genomic negatives from another species, which Dan started with mouse sequences.
+Next steps: several seeds per model, test scores for the Markov chain, and a fairer negative set: GC-matched genomic background or dinucleotide-shuffled promoters, which other benchmarks use for this reason (Krützfeldt et al., 2020; Patel et al., 2025). Dan's mouse test set is a start.
 
 # 6. Percentage of code from the internet
 
 **[Ilgaz: fill this in before submitting. Use the formula from the project instructions.]**
 
-AI use: the step 3 notebook and the reproducibility notebook were written and debugged with help from Claude. Claude also helped draft this report. I ran the code and I can explain each part.
+AI use: the step 3 notebook, the step 4 data quality script and the reproducibility notebook were written and debugged with help from Claude. Claude also helped draft this report. I ran the code and I can explain each part.
 
 # 7. References
 
@@ -141,5 +163,11 @@ Cho, K., et al. (2014). Learning phrase representations using RNN encoder-decode
 Dreos, R., Ambrosini, G., Cavin Perier, R., & Bucher, P. (2013). EPD and EPDnew, high-quality promoter resources in the next-generation sequencing era. Nucleic Acids Research, 41(D1).
 
 Durbin, R., Eddy, S., Krogh, A., & Mitchison, G. (1998). Biological Sequence Analysis. Cambridge University Press.
+
+Krützfeldt, L.-M., Schubach, M., & Kircher, M. (2020). The impact of different negative training data on regulatory sequence predictions. PLoS ONE, 15(12).
+
+Oubounyt, M., Louadi, Z., Tayara, H., & Chong, K. T. (2019). DeePromoter: robust promoter predictor using deep learning. Frontiers in Genetics, 10:286.
+
+Patel, A., et al. (2025). DART-Eval: a comprehensive DNA language model evaluation benchmark on regulatory DNA. NeurIPS Datasets and Benchmarks.
 
 Zhou, Z., et al. (2024). DNABERT-2: Efficient foundation model and benchmark for multi-species genome. ICLR 2024.
