@@ -296,54 +296,162 @@ How do tokenization strategy and model architecture affect the accuracy (as MCC)
 
 ## Models
 
-| Model | Input tokens | What is trained | Trainable parameters |
-|---|---|---|---|
-| Logistic regression | k-mer counts (TF-IDF) | one weight per k-mer | 4,097 |
-| BiLSTM | single letters, 6-mers or BPE | the whole network, from scratch | 199,297 |
-| DNABERT-2 frozen | DNABERT-2 tokens (BPE) | only a logistic-regression layer on top | 769 |
-| DNABERT-2 fine-tuned | DNABERT-2 tokens (BPE) | the whole pretrained model | 117 million |
+```{=html}
+<style>
+.reveal .ag-flows { display: flex; flex-direction: column; gap: 0.6em; margin-top: 0.3em; }
+.reveal .ag-flow { display: flex; align-items: stretch; gap: 0.3em; }
+.reveal .ag-label { flex: 0 0 5.4em; display: flex; align-items: center; font-family: "Jost", "Segoe UI", sans-serif; font-weight: 600; font-size: 0.6em; color: #033c5a; }
+.reveal .ag-box { flex: 1 1 0; display: flex; flex-direction: column; justify-content: center; text-align: center; background: #f6f1e8; border: 2px solid #d6bf91; border-radius: 8px; padding: 0.4em 0.45em; font-size: 0.54em; line-height: 1.25; }
+.reveal .ag-box b { color: #033c5a; }
+.reveal .ag-box.ag-end { background: #e8f1f9; border-color: #0075c8; }
+.reveal .ag-arrow { flex: 0 0 auto; align-self: center; color: #b89c63; font-size: 0.6em; font-weight: 700; }
+.reveal .ag-grid { display: grid; grid-template-columns: 5.2em 1fr 1.1em 1fr 1.1em 1fr 1.1em 0.9fr; row-gap: 0.45em; align-items: stretch; margin-top: 0.2em; }
+.reveal .ag-step { font-family: "Jost", "Segoe UI", sans-serif; font-weight: 600; font-size: 0.52em; color: #ffffff; background: #033c5a; border-radius: 6px; text-align: center; padding: 0.3em 0.3em; }
+.reveal .ag-grid .ag-label { font-size: 0.58em; }
+.reveal .ag-grid .ag-arrow { display: flex; align-items: center; justify-content: center; }
+.reveal .ag-box.ag-lost { border-style: dashed; background: #fbf8f2; color: #5f5c55; }
+.reveal .ag-box.ag-same { grid-column: 8; grid-row: 2 / span 3; }
+.reveal .ag-note { margin-top: 0.7em; font-size: 0.62em; color: #033c5a; }
+.reveal .ag-cols { display: flex; gap: 1.2em; align-items: flex-start; margin-top: 0.6em; }
+.reveal .ag-cols > div { flex: 1; min-width: 0; }
+.reveal .ag-cols > div:first-child { flex: 1.5; }
+.reveal .ag-cols table { width: 100%; }
+.reveal .ag-small { font-size: 0.62em; }
+.reveal .ag-small ul { margin-top: 0.2em; }
+.reveal .ag-tight table { font-size: 0.62em; }
+.reveal .ag-tight table td, .reveal .ag-tight table th { padding: 0.25em 0.6em; }
+</style>
+```
 
-::: {.tip-box}
-**Pretrained:** DNABERT-2 learned from the genomes of many species before our project.
+::: {}
+| Model | How it learns | Trainable parameters |
+|---|---|---|
+| Logistic regression | only from our data | 4,097 |
+| BiLSTM | only from our data, from scratch | 199,297 |
+| DNABERT-2 frozen | pretrained; we train only a logistic regression on top | 769 |
+| DNABERT-2 fine-tuned | pretrained; we train the whole model on our data | 117 million |
+:::
+
+::: {.ag-small}
+- **Pretrained:** DNABERT-2 learned DNA from the genomes of many species by **guessing hidden pieces**, like BERT does with English.
 :::
 
 ::: {.notes}
-I compared four models, from simple to complex. Logistic regression learns one weight for each k-mer. The BiLSTM is trained from scratch and reads the sequence in both directions. DNABERT-2 is a transformer that was pretrained on the genomes of many species. In the frozen version, I only train a small logistic-regression layer on top of it. In the fine-tuned version, I update the whole model: 117 million parameters.
+We compared four models, from simple to complex. Logistic regression and the BiLSTM learn only from our data. DNABERT-2 is pretrained: it learned DNA from the genomes of many species by guessing hidden pieces, like BERT does with English. In the frozen version, we train only a logistic regression on its output. In the fine-tuned version, we train the whole model.
+:::
+
+## How Each Model Reads a Sequence
+
+```{=html}
+<div class="ag-grid">
+ <div></div>
+ <div class="ag-step">1. Cut into tokens</div><div></div>
+ <div class="ag-step">2. Turn into numbers</div><div></div>
+ <div class="ag-step">3. Summarize the sequence</div><div></div>
+ <div class="ag-step">4. Predict</div>
+
+ <div class="ag-label">Logistic regression</div>
+ <div class="ag-box"><b>k-mers</b>k = 3 to 6</div><div class="ag-arrow">&rarr;</div>
+ <div class="ag-box"><b>Counts or TF-IDF</b>one number for each possible k-mer</div><div class="ag-arrow">&rarr;</div>
+ <div class="ag-box ag-lost"><b>The counts are the summary</b>the order of the k-mers is lost</div><div class="ag-arrow">&rarr;</div>
+
+ <div class="ag-label">BiLSTM</div>
+ <div class="ag-box"><b>Single letters, 6&#8209;mers or BPE</b></div><div class="ag-arrow">&rarr;</div>
+ <div class="ag-box"><b>Embedding</b>64 learned numbers per token</div><div class="ag-arrow">&rarr;</div>
+ <div class="ag-box"><b>Reads in both directions</b>128 + 128 = 256 numbers</div><div class="ag-arrow">&rarr;</div>
+
+ <div class="ag-label">DNABERT&#8209;2</div>
+ <div class="ag-box"><b>Its own BPE tokens</b></div><div class="ag-arrow">&rarr;</div>
+ <div class="ag-box"><b>Self-attention</b>768 numbers per token; each token looks at all the others</div><div class="ag-arrow">&rarr;</div>
+ <div class="ag-box"><b>Average of all tokens</b>768 numbers</div><div class="ag-arrow">&rarr;</div>
+
+ <div class="ag-box ag-end ag-same"><b>Same for all models</b>weights + sigmoid &rarr; probability of promoter<br><br><b>0.5 or more</b> = promoter</div>
+</div>
+<div class="ag-note">Steps 1 to 3 are where the models differ. Only the BiLSTM and DNABERT-2 keep the <b>order</b> of the tokens.</div>
+```
+
+::: {.notes}
+All the models follow the same four steps. First, the sequence is cut into tokens. Second, the tokens become numbers: counts for logistic regression, 64 learned numbers per token for the BiLSTM, and 768 numbers per token for DNABERT-2. Third, the model summarizes the sequence: logistic regression loses the order of the k-mers, the BiLSTM reads in both directions, and DNABERT-2 averages its tokens. The last step is the same for all: a probability of promoter.
+:::
+
+## How We Trained the Neural Models
+
+```{=html}
+<div class="ag-flows">
+ <div class="ag-flow">
+  <div class="ag-box"><b>Batch</b>a group of sequences</div><div class="ag-arrow">&rarr;</div>
+  <div class="ag-box"><b>Predict</b>a probability for each one</div><div class="ag-arrow">&rarr;</div>
+  <div class="ag-box"><b>Loss</b>how wrong the predictions are</div><div class="ag-arrow">&rarr;</div>
+  <div class="ag-box"><b>Gradients</b>the direction to reduce the loss</div><div class="ag-arrow">&rarr;</div>
+  <div class="ag-box ag-end"><b>Update</b>the optimizer changes the weights</div>
+ </div>
+</div>
+<div class="ag-note">&#8635; Repeat for every batch. One pass over all the training data = <b>one epoch</b>.</div>
+```
+
+::::: {.ag-cols}
+:::: {}
+::: {.ag-tight}
+| | BiLSTM | DNABERT-2 fine-tuned |
+|---|---|---|
+| Optimizer | Adam | AdamW: Adam + a small penalty on large weights |
+| Batch size | 64 | 32 |
+| Maximum epochs | 20 | 3 |
+| Stop early after | 3 epochs without improvement | 1 epoch without improvement |
+:::
+::::
+:::: {.ag-small}
+- After each epoch, we check the **validation loss** and **keep the best weights**.
+- Training stops early when the validation loss stops improving. This prevents **overfitting**.
+::::
+:::::
+
+::: {.notes}
+Both neural models learn in the same loop. The model predicts a batch of sequences, measures the loss, and calculates the gradients. Then the optimizer updates the weights. One pass over all the training data is one epoch. After each epoch, we check the validation loss and keep the best weights. When it stops improving, training stops early.
 :::
 
 ## Data Split and Model Selection
 
 :::: {.content-grid}
 ::: {.content-text .smaller}
-**How we used the three splits**
+**How we use the three splits**
 
-- **Train:** learn the model weights
-- **Validation:** choose the settings and stop training early
+- **Train:** learn the weights
+- **Validation:** stop training and choose the settings
 - **Test:** report the final score only
 
-**Selection rule:** the highest validation MCC. One run per setting.
+**Selection rule**
+
+- Each setting is a separate run
+- The **highest validation MCC** picks the settings
 :::
 ::: {.content-figure}
-![Example: choosing the learning rate for fine-tuned DNABERT-2 (validation MCC)](img/easy_learning_rate.png){width="100%"}
+![Example: four learning rates for fine-tuned DNABERT&#8209;2 (validation MCC)](img/easy_learning_rate.png){width="100%"}
 :::
 ::::
 
 ::: {.notes}
-I used the three splits from the Dataset slide, like a student preparing for an exam. The training set is for studying: the model learns its weights there. The validation set is the practice exam: I use it for every decision, the settings and when to stop training. The test set is the final exam: it only gives the final score. For example, for fine-tuned DNABERT-2 I tried four learning rates and kept 3e-5, because it had the highest validation MCC. MCC is our score: 1 means perfect predictions and 0 means no better than random guessing. Dan will explain it in more detail in the next slides.
+Train is for learning the weights, validation is for stopping training and choosing the settings, and test only gives the final score. Each setting is a separate run, and the highest validation MCC picks the settings. For example, we kept the learning rate 3e-5 because it had the highest validation MCC. MCC is our score: 1 is perfect and 0 is random guessing. Dan will explain it in the next slides.
 :::
 
 ## Hyperparameter Search
 
+::: {.ag-tight}
 | Model | Settings tried | Selected | Runs |
 |---|---|---|---|
 | Logistic regression | k = 3–6 · counts or TF-IDF · C = 0.01, 0.1, 1 | TF-IDF, k = 6, C = 0.01 | 24 |
-| BiLSTM | 4 tokenizers · learning rate 1e-3, 2e-3, 5e-4 · hidden size 128, 256 | single letters, 5e-4, 128 | 7 |
+| BiLSTM | 4 tokenizers (learning rate 1e-3, hidden size 128) + single letters with learning rate 2e-3, 5e-4 or hidden size 256 | single letters, learning rate 5e-4, hidden size 128 | 7 |
 | DNABERT-2 frozen | C = 0.01, 0.1, 1 | C = 0.01 | 3 |
 | DNABERT-2 fine-tuned | learning rate 2e-5, 3e-5, 5e-5, 8e-5 | 3e-5 | 4 |
 | **Total** | | | **38** |
+:::
+
+::: {.ag-small}
+- **k:** length of the k-mer · **C:** strength of the L2 penalty (smaller C = simpler model) · **hidden size:** size of the BiLSTM memory
+:::
 
 ::: {.notes}
-This table shows every setting I tried: 38 runs in total. On the right are the selected values. For example, the BiLSTM works best with single letters and a learning rate of 5e-4, and DNABERT-2 with 3e-5. All these choices were made on the validation set, never on the test set. Now Dan will explain how we measure the results.
+This table shows all 38 runs. For logistic regression, we tried every combination. For the BiLSTM, we first compared the four tokenizers, and then tuned only the best one, single letters. A smaller C means a stronger penalty and a simpler model. Now Dan will explain how we measure the results.
 :::
 
 ## Evaluation & Results {background-color="#033c5a" .divider}
@@ -365,18 +473,23 @@ $\text{MCC} = \frac{(\text{TP} \times \text{TN}) - (\text{FP} \times \text{FN})}
 
 ::::
 
-## Results
+## Results {.ag-results .nostretch}
 
-::: {.smaller}
-- **Fine-tuned DNABERT-2 performs best** (test MCC 0.88)
-- The **BiLSTM** is close (0.83) with far fewer parameters: 199,297 vs. 117 million
-- For the BiLSTM, **single-letter tokens work best**; larger tokens (6-mers, BPE) perform worse
+::: {.ag-small}
+- **Fine-tuned DNABERT-2 performs best**
+- **The BiLSTM is close**, with far fewer parameters and shorter training (587 s vs. 2,093 s)
+- **Pretraining helps:** frozen DNABERT-2 beats logistic regression on k-mers
+- **For the BiLSTM, single letters work best;** larger tokens (6-mers, BPE) perform worse
 :::
 
-![Test MCC. Left: the best configuration of each model. Right: the BiLSTM with its default settings (learning rate 1e-3), only the tokenizer changes.](img/easy_results.png){width="92%"}
+![Test MCC. Right: the BiLSTM with its default settings (learning rate 1e-3); only the tokenizer changes.](img/easy_results.png){width="90%"}
+
+```{=html}
+<style>.reveal .ag-results figcaption, .reveal .ag-results p.caption { font-size: 0.55em !important; margin-top: 0.1em !important; }</style>
+```
 
 ::: {.notes}
-Here are the final results on the test set. Fine-tuned DNABERT-2 performs best, with an MCC of 0.88. The BiLSTM is close, 0.83, with less than 200 thousand parameters, while DNABERT-2 has 117 million. On the right, I kept the BiLSTM with its default settings and only changed the tokenizer, so single letters show 0.82 here instead of 0.83. Single letters work best. Larger tokens, like 6-mers or BPE, perform worse.
+Here are the final results on the test set. Fine-tuned DNABERT-2 performs best, with an MCC of 0.88. The BiLSTM is close, 0.83, with far fewer parameters and shorter training. Pretraining also helps: frozen DNABERT-2, 0.79, beats logistic regression on k-mers, 0.76. On the right, only the tokenizer changes: single letters work best for the BiLSTM, and larger tokens perform worse.
 :::
 
 ## Interpretability
