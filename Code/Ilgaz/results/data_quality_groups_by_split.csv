@@ -1,0 +1,4 @@
+split,hybrid (8 of 20 blocks kept),no parent,promoter
+dev,2665,300,2913
+test,2625,310,2963
+train,21242,2403,23586
