@@ -1,6 +1,6 @@
 # Notes: DNABERT-2 Full Fine-tuning
 
-Status as of 2026-11-29. For results, see [README.md](README.md) and [results/README.md](results/README.md).
+Status as of 2026-12-08. For results, see [README.md](README.md) and [results/README.md](results/README.md).
 
 ## Overview
 
@@ -15,9 +15,10 @@ Relevant files:
 | --- | --- |
 | `dnabert2_finetuned_model.py` | Model class, tokenization, integrated-gradients explanation |
 | `dnabert2_finetuned_train.py` | Training loop, optimizer, data loading |
-| `results/dnabert2_finetuned_state_dict.pt` | Best checkpoint (loaded by the app) |
-| `results/dnabert2_finetuned_test_results.json` | Test metrics, confusion matrix, hyperparameters |
-| `results/dnabert2_finetuned_training_log.json` | Per-epoch train/val loss and val MCC |
+| `results/dnabert2_finetuned_state_dict_e10_b16_lr2e-05_wd0.05_llrd0.95_ls0.05_aug0.pt` | Best checkpoint (wd=0.05, hosted on Hugging Face) |
+| `results/dnabert2_finetuned_state_dict_e10_b16_lr2e-05_wd0.10_llrd0.95_ls0.05_aug0.pt` | Variant checkpoint (wd=0.10, hosted on Hugging Face) |
+| `results/dnabert2_finetuned_test_results_*.json` | Test metrics, confusion matrix, hyperparameters per variant |
+| `results/dnabert2_finetuned_training_log_*.json` | Per-epoch train/val loss and val MCC per variant |
 
 ---
 
@@ -207,10 +208,24 @@ Errors were nearly balanced (FP ≈ FN), indicating no strong threshold bias.
 
 ---
 
+## Model variants
+
+Two checkpoint variants have been trained and are available in `results/`:
+
+| Variant | Weight decay | Test MCC | Checkpoint |
+| --- | --- | --- | --- |
+| wd=0.05 | 0.05 | **0.868** | `dnabert2_finetuned_state_dict_e10_b16_lr2e-05_wd0.05_llrd0.95_ls0.05_aug0.pt` |
+| wd=0.10 | 0.10 | 0.864 | `dnabert2_finetuned_state_dict_e10_b16_lr2e-05_wd0.10_llrd0.95_ls0.05_aug0.pt` |
+
+The wd=0.05 variant achieves the best test MCC and is the default selection in the app.
+
+## Hugging Face hosting
+
+Both checkpoints are hosted on Hugging Face at [alejandrog-alt/promoter-models](https://huggingface.co/alejandrog-alt/promoter-models). The Streamlit app downloads and caches these models on first startup, avoiding large file storage in the GitHub repository.
+
 ## Open items
 
-- No hyperparameter sweep is recorded. The defaults above are principled choices, not grid-searched values.
-- Single run only; repeated seeds would give variance estimates.
+- No comprehensive hyperparameter sweep is recorded. The defaults above are principled choices, not grid-searched values.
+- Single run per variant; repeated seeds would give variance estimates.
 - Increasing `--llrd-factor` toward 1.0 or reducing `--label-smoothing` to 0.05 are low-cost ablations if compute allows.
-- An ensemble with the BiLSTM char model or the frozen-embedding logistic regression head is a likely
-  further gain (see improvement 8 in the session notes).
+- An ensemble with the BiLSTM char model or the frozen-embedding logistic regression head is a likely further gain.

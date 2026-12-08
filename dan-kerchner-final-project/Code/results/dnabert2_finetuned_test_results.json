@@ -1,0 +1,38 @@
+{
+  "model": "DNABERT-2 (Full Fine-tuning v2)",
+  "hyperparameters": {
+    "pretrained_model": "zhihan1996/DNABERT-2-117M",
+    "epochs": 10,
+    "batch_size": 16,
+    "learning_rate": 2e-05,
+    "warmup_steps": 2952,
+    "max_grad_norm": 1.0,
+    "early_stopping_patience": 3,
+    "early_stopping_criterion": "dev MCC",
+    "max_length": 128,
+    "n_params": 117070082,
+    "weight_decay": 0.05,
+    "llrd_factor": 0.9,
+    "label_smoothing": 0.1,
+    "rev_comp_augmentation": false
+  },
+  "best_epoch": 4,
+  "dev_mcc": 0.888054914681658,
+  "train_seconds": 9436.707628965378,
+  "test_metrics": {
+    "mcc": 0.8718229261961357,
+    "accuracy": 0.9359104781281791,
+    "f1": 0.9361270699560662,
+    "roc_auc": 0.9833436920198634,
+    "confusion_matrix": [
+      [
+        2750,
+        185
+      ],
+      [
+        193,
+        2770
+      ]
+    ]
+  }
+}
