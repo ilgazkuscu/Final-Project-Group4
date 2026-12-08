@@ -1,6 +1,6 @@
 # BiGRU + attention findings (step 3, Ilgaz)
 
-Notebook: `step3_gru_attention.ipynb`, run on Google Colab (T4 GPU). Single-letter tokens, embedding 64, hidden 128, lr 0.001, batch 64, early stopping on dev loss (patience 3). Same sizes as Alejandro's BiLSTM so the numbers compare fairly.
+Notebook: `step3_gru_attention.ipynb`, run on Google Colab (T4 GPU). Single-letter tokens, embedding 64, hidden 128, lr 0.001, batch 64, early stopping on dev loss (patience 3). Same embedding and hidden sizes as the team's single-letter BiLSTMs, so the numbers compare fairly.
 
 ## Dev results
 
@@ -15,7 +15,7 @@ Notebook: `step3_gru_attention.ipynb`, run on Google Colab (T4 GPU). Single-lett
 
 BiGRU + attention: MCC **0.8292**, accuracy 91.5%, F1 0.916, ROC-AUC 0.973. Confusion matrix: 2,656 / 279 / 225 / 2,738 (TN / FP / FN / TP).
 
-For reference: Alejandro's BiLSTM on single letters got 0.853 dev and 0.826 test with 199,297 weights. This model has 149,826.
+For reference, the team's single-letter BiLSTMs on the cleaned data reach test MCC 0.833 (Dan) and 0.832 (Alejandro), with about 199,000 weights each (Group_Report.qmd, table 6.1). This model has 149,826.
 
 ## Strand check (dev MCC)
 
@@ -32,7 +32,7 @@ For promoters, the mean attention weight peaks at position 249. The TSS is posit
 ## Conclusions
 
 1. **Attention pooling beats mean pooling** (0.852 vs 0.845 dev MCC) with the same GRU.
-2. **The GRU ties the BiLSTM with 25% fewer weights** (test 0.829 vs 0.826; the gap is too small to call a win with one run each).
+2. **The GRU ties the BiLSTM with 25% fewer weights** (test 0.829 vs 0.833 and 0.832; the gap is too small to call either way with one run each).
 3. **Reverse-complement training did not raise the score here.** It cost about 0.015 dev MCC on the forward strand. Likely reason: every sequence in this dataset points the same way (TSS at 250), so reading the other strand is extra work the benchmark never rewards.
 4. **But it makes the model strand-proof.** Models trained on one strand drop to about 0.72 on reverse-complemented input. The RC-trained model holds 0.84 on both. On real genomes, where a promoter can sit on either strand, that matters.
 5. **The attention weights find the TSS without being told.** The peak at 249 matches the Inr signal at 248 to 250 from the EDA.
